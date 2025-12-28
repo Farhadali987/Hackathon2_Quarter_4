@@ -1,0 +1,112 @@
+# Default values for todo-app
+
+# Image configuration
+image:
+  backend:
+    repository: todo-backend
+    pullPolicy: IfNotPresent
+    # Overrides the image tag whose default is the chart appVersion.
+    tag: ""
+  frontend:
+    repository: todo-frontend
+    pullPolicy: IfNotPresent
+    # Overrides the image tag whose default is the chart appVersion.
+    tag: ""
+
+# Service configuration
+service:
+  backend:
+    type: ClusterIP
+    port: 8000
+  frontend:
+    type: ClusterIP
+    port: 3000
+
+# Ingress configuration
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/rewrite-target: /
+  hosts:
+    - host: todo.local
+      paths:
+        - path: /
+          pathType: Prefix
+        - path: /api
+          pathType: Prefix
+
+# Resource limits and requests
+resources:
+  backend:
+    # We usually recommend not to specify default resources and to leave this as a conscious
+    # choice for the user. This also increases chances charts run on environments with little
+    # resources, such as Minikube. If you do want to specify resources, uncomment the following
+    # lines, adjust them as necessary, and remove the curly braces after 'resources:'.
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 250m
+      memory: 256Mi
+  frontend:
+    limits:
+      cpu: 200m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+# Database configuration
+postgresql:
+  enabled: true
+  auth:
+    postgresPassword: "todo-postgres-password"
+    database: "todo_db"
+  primary:
+    persistence:
+      enabled: false
+
+# Redis configuration
+redis:
+  enabled: true
+  auth:
+    enabled: false
+  master:
+    persistence:
+      enabled: false
+
+# Todo App Configuration
+todoApp:
+  config:
+    # Backend configuration
+    databaseUrl: "postgresql://todo-db:5432/todo_db"
+    redisUrl: "redis://todo-redis:6379"
+    algorithm: "HS256"
+    accessTokenExpireMinutes: "30"
+    
+    # Frontend configuration  
+    nextPublicBackendApiUrl: "http://todo-backend:8000/api/v1"
+    
+    # AI configuration
+    aiModel: "gpt-3.5-turbo"
+    aiTemperature: "0.3"
+  
+  secrets:
+    secretKey: "09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7"
+    openaiApiKey: "your-openai-api-key-here"
+    dbPassword: "password"
+    jwtSecret: "09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7"
+
+# Replica counts
+replicaCount:
+  backend: 2
+  frontend: 2
+
+# Node selectors and tolerations (if needed)
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}

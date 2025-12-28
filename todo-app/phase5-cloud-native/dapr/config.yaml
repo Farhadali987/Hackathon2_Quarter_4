@@ -1,0 +1,45 @@
+apiVersion: dapr.io/v1alpha1
+kind: Configuration
+metadata:
+  name: dapr-config
+  namespace: todo-app
+spec:
+  tracing:
+    samplingRate: "1"
+    zipkin:
+      endpointAddress: "http://zipkin:9411/api/v2/spans"
+  metric:
+    enabled: true
+  httpPipeline:
+    handlers:
+    - name: validator
+      type: middleware.http.validator
+    - name: uppercase
+      type: middleware.http.uppercase  # Example, remove if not needed
+  features:
+    - name: InputBindingErrorAsRetry
+      enabled: true
+    - name: PubsubMessageTTL
+      enabled: true
+  accessControl:
+    defaultAction: allow
+    trustDomain: "todo-app"
+    policies:
+    - appId: todo-backend
+      defaultAction: allow
+      trustDomain: "todo-app"
+      namespace: "todo-app"
+      rules:
+      - name: allow-backend-to-frontend
+        verb: invoke
+        object: todo-frontend
+        allow: true
+    - appId: todo-frontend
+      defaultAction: allow
+      trustDomain: "todo-app"
+      namespace: "todo-app"
+      rules:
+      - name: allow-frontend-to-backend
+        verb: invoke
+        object: todo-backend
+        allow: true

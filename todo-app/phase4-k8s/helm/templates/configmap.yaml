@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "todo-app.fullname" . }}-config
+  labels:
+    {{- include "todo-app.labels" . | nindent 4 }}
+data:
+  # Backend configuration
+  DATABASE_URL: {{ .Values.todoApp.config.databaseUrl | quote }}
+  REDIS_URL: {{ .Values.todoApp.config.redisUrl | quote }}
+  ALGORITHM: {{ .Values.todoApp.config.algorithm | quote }}
+  ACCESS_TOKEN_EXPIRE_MINUTES: {{ .Values.todoApp.config.accessTokenExpireMinutes | quote }}
+  
+  # Frontend configuration
+  NEXT_PUBLIC_BACKEND_API_URL: {{ .Values.todoApp.config.nextPublicBackendApiUrl | quote }}
+  
+  # AI configuration
+  AI_MODEL: {{ .Values.todoApp.config.aiModel | quote }}
+  AI_TEMPERATURE: {{ .Values.todoApp.config.aiTemperature | quote }}

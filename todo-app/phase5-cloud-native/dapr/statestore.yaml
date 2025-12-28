@@ -1,0 +1,23 @@
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: todo-statestore
+  namespace: todo-app
+spec:
+  type: state.redis
+  version: v1
+  metadata:
+  - name: redisHost
+    value: todo-redis:6379
+  - name: redisPassword
+    secretKeyRef:
+      name: todo-app-secrets
+      key: redis-password
+  - name: actorStateStore
+    value: "true"
+  - name: concurrency
+    value: "first-write"
+  - name: keyPrefix
+    value: "namespace"
+auth:
+  secretStore: kubernetes
