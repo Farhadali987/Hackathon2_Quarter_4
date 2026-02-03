@@ -1,10 +1,10 @@
 # Todo Application - Phase IV: Local Kubernetes Deployment
 
-This is Phase IV of the Evolution of Todo Application project. It implements containerization with Docker, local deployment with Minikube, and package management with Helm charts.
+This is Phase IV of the Evolution of Todo Application project. It implements containerization with Docker, local deployment with Minikube, and package management with Helm charts. This phase also introduces AI-assisted DevOps using Gordon, kubectl-ai, and kagent.
 
 ## Overview
 
-Phase IV containerizes the Todo Application and deploys it to a local Kubernetes cluster using Minikube. It uses Helm charts for package management and includes all necessary Kubernetes manifests.
+Phase IV containerizes the Todo Chatbot application and deploys it to a local Kubernetes cluster using Minikube. It uses Helm charts for package management and includes all necessary Kubernetes manifests. The deployment process leverages AI agents for assisted operations.
 
 ## Features Implemented
 
@@ -27,6 +27,11 @@ Phase IV containerizes the Todo Application and deploys it to a local Kubernetes
 - Dependency management for PostgreSQL and Redis
 - Proper templating with helpers
 
+### AI-Assisted Operations
+- Gordon for Docker operations (Dockerfile creation, image building)
+- kubectl-ai for Kubernetes operations (deployments, troubleshooting)
+- kagent for general DevOps tasks (monitoring, configuration)
+
 ### Service Architecture
 - Backend service (FastAPI) on port 8000
 - Frontend service (Next.js) on port 3000
@@ -41,90 +46,114 @@ phase4-k8s/
 ├── docker/
 │   ├── Dockerfile.backend    # Backend container definition
 │   └── Dockerfile.frontend   # Frontend container definition
-├── manifests/
-│   ├── 01-namespace.yaml     # Namespace definition
-│   ├── 02-configmap.yaml     # Application configuration
-│   ├── 03-secret.yaml        # Sensitive information
-│   ├── 04-backend-deployment.yaml  # Backend deployment
-│   ├── 05-backend-service.yaml     # Backend service
-│   ├── 06-frontend-deployment.yaml # Frontend deployment
-│   ├── 07-frontend-service.yaml    # Frontend service
-│   └── 08-ingress.yaml       # Ingress configuration
-└── helm/
-    ├── Chart.yaml           # Chart metadata
-    ├── values.yaml          # Default configuration values
-    └── templates/           # Helm templates
-        ├── backend-deployment.yaml
-        ├── backend-service.yaml
-        ├── frontend-deployment.yaml
-        ├── frontend-service.yaml
-        ├── ingress.yaml
-        ├── configmap.yaml
-        ├── secret.yaml
-        └── _helpers.tpl
+├── helm/
+│   ├── Chart.yaml           # Chart metadata
+│   ├── values.yaml          # Default configuration values
+│   └── templates/           # Helm templates
+│       ├── backend-deployment.yaml
+│       ├── backend-service.yaml
+│       ├── frontend-deployment.yaml
+│       ├── frontend-service.yaml
+│       ├── ingress.yaml
+│       ├── secret.yaml
+│       └── _helpers.tpl
+├── scripts/
+│   ├── start-minikube.sh    # Script to start Minikube
+│   ├── deploy-helm.sh       # Script to deploy with Helm
+│   └── port-forward.sh      # Script to set up port forwarding
+├── AI_COMMANDS.md           # List of AI agent commands
+└── README_PHASE4.md         # Detailed Phase IV deployment guide
 ```
 
 ## Prerequisites
 
-- Docker Desktop or Docker Engine
+- Docker Desktop (with minimum 4GB RAM allocated)
 - Minikube
 - kubectl
 - Helm 3
+- Gordon (for Docker operations)
+- kubectl-ai (for Kubernetes operations)
+- kagent (for general DevOps tasks)
 
 ## Deployment Instructions
 
 ### 1. Start Minikube
 ```bash
-minikube start
+# Using the provided script
+./scripts/start-minikube.sh
+
+# Or manually
+minikube start --driver=docker --memory=4096 --cpus=2
+minikube addons enable ingress
 ```
 
 ### 2. Build Docker Images
+Using Gordon (AI agent):
 ```bash
-# For backend
+# Ask Gordon to create Dockerfiles
+gordon "Create optimized Dockerfiles for the backend and frontend services"
+
+# Ask Gordon to build the images
+gordon "Build the backend and frontend Docker images with tags todo-backend:latest and todo-frontend:latest"
+```
+
+Alternative (manual):
+```bash
+# Build backend image
 docker build -f docker/Dockerfile.backend -t todo-backend:latest .
 
-# For frontend
+# Build frontend image
 docker build -f docker/Dockerfile.frontend -t todo-frontend:latest .
 ```
 
 ### 3. Load Images into Minikube
 ```bash
+# Load backend image
 minikube image load todo-backend:latest
+
+# Load frontend image
 minikube image load todo-frontend:latest
 ```
 
-### 4. Deploy with Kubernetes Manifests
+### 4. Deploy with Helm
 ```bash
-# Apply all manifests
-kubectl apply -f manifests/
-```
+# Using the provided script
+./scripts/deploy-helm.sh
 
-### 5. Deploy with Helm (Alternative)
-```bash
-# Add dependency charts repo
+# Or manually
 helm repo add bitnami https://charts.bitnami.com/bitnami
-
-# Install the chart
-helm install todo-app helm/ -f helm/values.yaml
+helm dependency update ./helm
+helm install todo-app ./helm/ -f ./helm/values.yaml
 ```
 
-### 6. Access the Application
+### 5. Access the Application
 ```bash
 # Get the minikube IP
 minikube ip
 
 # Access the application at http://[MINIKUBE_IP].nip.io
-# Or add an entry to your hosts file:
-# [MINIKUBE_IP] todo.local
+# Or use port-forward
+kubectl port-forward svc/todo-frontend 3000:3000
+kubectl port-forward svc/todo-backend 8000:8000
 ```
+
+## AI Agent Usage
+
+This deployment leverages AI agents for various operations:
+
+- **Gordon**: For Docker operations (Dockerfile creation, image building)
+- **kubectl-ai**: For Kubernetes operations (deployments, troubleshooting)
+- **kagent**: For general DevOps tasks (monitoring, configuration)
+
+See `AI_COMMANDS.md` for a complete list of AI agent commands.
 
 ## Configuration
 
 ### Values Configuration
-The Helm chart can be customized by modifying `values.yaml` or passing values during installation:
+The Helm chart can be customized by modifying `helm/values.yaml` or passing values during installation:
 
 ```bash
-helm install todo-app helm/ --set replicaCount.backend=3 --set resources.backend.requests.memory=512Mi
+helm install todo-app ./helm/ --set backend.replicaCount=3 --set backend.resources.requests.memory=512Mi
 ```
 
 ### Environment Variables
@@ -132,7 +161,7 @@ The application uses the following environment variables (configured via ConfigM
 - `DATABASE_URL` - PostgreSQL connection string
 - `REDIS_URL` - Redis connection string
 - `SECRET_KEY` - JWT secret key
-- `OPENAI_API_KEY` - OpenAI API key (for Phase III features)
+- `OPENAI_API_KEY` - OpenAI API key (for chatbot features)
 - `NEXT_PUBLIC_BACKEND_API_URL` - Frontend API base URL
 
 ## Service Dependencies
@@ -140,9 +169,9 @@ The application uses the following environment variables (configured via ConfigM
 The application relies on the following services:
 - PostgreSQL (for data persistence)
 - Redis (for caching, optional)
-- OpenAI API (for AI features)
+- OpenAI API (for AI chatbot features)
 
-These are configured as Helm dependencies in `Chart.yaml` and can be enabled/disabled via values.
+These are configured as Helm dependencies in `helm/Chart.yaml` and can be enabled/disabled via values.
 
 ## Health Checks
 
@@ -178,9 +207,18 @@ kubectl autoscale deployment todo-frontend --cpu-percent=50 --min=2 --max=5
 ### Kubernetes Resources
 Monitor deployed resources:
 ```bash
-kubectl get all -n todo-app
-kubectl describe deployment todo-backend -n todo-app
-kubectl logs -l app=todo-backend -n todo-app
+kubectl get all
+kubectl describe deployment todo-backend
+kubectl logs -l app=todo-backend
+```
+
+### Using AI Agents
+```bash
+# Using kagent to monitor resources
+kagent "Monitor resource usage of the todo-app namespace"
+
+# Using kubectl-ai to check status
+kubectl-ai "Show me the status of all deployments"
 ```
 
 ### Minikube Dashboard
@@ -192,14 +230,14 @@ minikube dashboard
 
 To remove all resources:
 ```bash
-# If deployed with Helm
+# Uninstall the Helm release
 helm uninstall todo-app
 
-# If deployed with manifests
-kubectl delete -f manifests/
+# Stop Minikube
+minikube stop
 
-# Delete namespace
-kubectl delete namespace todo-app
+# Optionally delete the cluster
+minikube delete
 ```
 
 ## Next Phase
@@ -218,4 +256,5 @@ This implementation fully complies with the Phase IV specifications:
 - ✅ Health checks and readiness probes
 - ✅ Resource limits and requests
 - ✅ Multi-service architecture with proper networking
-- ✅ kubectl-ai integration capability (prepared for future enhancement)
+- ✅ AI-assisted operations with Gordon, kubectl-ai, and kagent
+- ✅ Complete deployment guide with fallback procedures

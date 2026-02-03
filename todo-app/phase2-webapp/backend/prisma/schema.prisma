@@ -1,0 +1,53 @@
+// This is the Prisma schema for the Todo App Phase II
+// It defines the database structure for the application
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String?
+  password     String   // This is managed by Better Auth
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  emailVerified Boolean @default(false)
+  role         String   @default("user")
+
+  // Relations
+  tasks        Task[]
+
+  @@map("users")
+  @@index([email], name: "idx_users_email")
+  @@index([createdAt], name: "idx_users_created_at")
+}
+
+model Task {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  completed   Boolean  @default(false)
+  priority    String   @default("medium") // Values: 'low', 'medium', 'high'
+  tags        Json?    // Array of tags as JSON
+  dueDate     DateTime?
+  userId      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("tasks")
+  @@index([userId], name: "idx_tasks_user_id")
+  @@index([completed], name: "idx_tasks_completed")
+  @@index([dueDate], name: "idx_tasks_due_date")
+  @@index([priority], name: "idx_tasks_priority")
+  @@index([createdAt], name: "idx_tasks_created_at")
+  @@index([updatedAt], name: "idx_tasks_updated_at")
+}

@@ -1,0 +1,15 @@
+# SpecKit Configuration
+
+projects:
+  - name: "evolution-of-todo"
+    phases:
+      - name: "phase1-console"
+        path: "./todo-app/phase1-console"
+      - name: "phase2-webapp"
+        path: "./todo-app/phase2-webapp"
+      - name: "phase3-chatbot"
+        path: "./todo-app/phase3-ai"
+      - name: "phase4-k8s"
+        path: "./todo-app/phase4-k8s"
+      - name: "phase5-cloud-native"
+        path: "./todo-app/phase5-cloud-native"

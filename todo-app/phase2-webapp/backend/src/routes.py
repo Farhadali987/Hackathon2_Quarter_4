@@ -3,25 +3,26 @@ API routes for the Todo Application backend
 Implements all endpoints as specified in the API specification
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlmodel import Session
 from typing import List, Optional
 import uuid
 from datetime import datetime, timedelta
 from .database import get_session
 from .models import User, Todo, TodoStatus, TodoPriority
-from .schemas import (
+from .schemas import (LoginRequest,
     UserCreate, UserUpdate, UserRead,
     TodoCreate, TodoUpdate, TodoComplete, TodoRead,
-    Token, PaginatedTodos,
+    ProjectCreate, ProjectUpdate, ProjectRead,
+    Token, PaginatedTodos, PaginatedProjects,
     AICommandRequest, AISuggestionRequest, VoiceCommandRequest,
     APIResponse, APIError
 )
 from .services import UserService, TodoService
 from .auth import (
-    authenticate_user, create_access_token,
     get_current_user, get_current_active_user
 )
+from .auth import authenticate_user, create_access_token
 import os
 
 # Get access token expiration from environment, default to 30 minutes
@@ -32,6 +33,8 @@ router = APIRouter()
 
 
 # AUTHENTICATION ENDPOINTS
+# Note: With Better Auth, registration and login happen on the frontend
+# These endpoints are kept for compatibility but should primarily validate tokens
 @router.post("/auth/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
 async def register_user(
     user_create: UserCreate,
@@ -39,6 +42,8 @@ async def register_user(
 ):
     """
     Register a new user account
+    NOTE: In Better Auth implementation, this would typically be handled by the frontend
+    This endpoint is maintained for compatibility
     """
     # Check if user already exists
     existing_user = UserService.get_user_by_email(session, user_create.email)
@@ -47,7 +52,7 @@ async def register_user(
             status_code=status.HTTP_409_CONFLICT,
             detail="User with this email already exists"
         )
-    
+
     # Create the user
     user = UserService.create_user(session, user_create)
     return user
@@ -55,34 +60,34 @@ async def register_user(
 
 @router.post("/auth/login", response_model=Token)
 async def login_user(
-    email: str,
-    password: str,
+    login_request: LoginRequest,
     session: Session = Depends(get_session)
 ):
     """
     Authenticate a user and return JWT tokens
+    NOTE: In Better Auth implementation, this would typically be handled by the frontend
+    This endpoint is maintained for compatibility
     """
-    user = authenticate_user(session, email, password)
+    # This endpoint is maintained for compatibility but login should happen via Better Auth
+    user = authenticate_user(session, login_request.email, login_request.password)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    
+
     # Update last login time
     user.last_login_at = datetime.utcnow()
     session.add(user)
     session.commit()
-    
+
     # Create access token
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
         data={"sub": user.email}, expires_delta=access_token_expires
     )
-    
-    # In a full implementation, we would also create a refresh token
-    # For now, we're just returning the access token
+
     return {
         "access_token": access_token,
         "token_type": "bearer"
@@ -95,7 +100,7 @@ async def logout_user(
 ):
     """
     Invalidate the current session
-    Note: In a real implementation, tokens would be added to a blacklist
+    Note: In Better Auth implementation, logout happens on the frontend
     """
     # In a real app, we would add the token to a blacklist here
     return
@@ -128,14 +133,14 @@ async def update_profile(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="User with this email already exists"
             )
-    
+
     updated_user = UserService.update_user(session, current_user.id, user_update)
     if not updated_user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found"
         )
-    
+
     return updated_user
 
 
@@ -155,6 +160,7 @@ async def list_todos(
 ):
     """
     List todos for the authenticated user with optional filters
+    All data is isolated to the authenticated user
     """
     # Parse parameters
     from datetime import datetime
@@ -167,7 +173,7 @@ async def list_todos(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid status parameter"
             )
-    
+
     priority_enum = None
     if priority:
         try:
@@ -177,7 +183,7 @@ async def list_todos(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid priority parameter"
             )
-    
+
     due_from_dt = None
     if due_date_from:
         try:
@@ -187,7 +193,7 @@ async def list_todos(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid due_date_from format"
             )
-    
+
     due_to_dt = None
     if due_date_to:
         try:
@@ -197,17 +203,17 @@ async def list_todos(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid due_date_to format"
             )
-    
+
     # Validate pagination parameters
     if page < 1:
         page = 1
     if limit < 1 or limit > 100:
         limit = 10
-    
-    # Get todos
+
+    # Get todos - user isolation is enforced by passing current_user.id
     todos = TodoService.list_todos(
         session=session,
-        user_id=current_user.id,
+        user_id=current_user.id,  # User isolation: only fetch todos for this user
         status=status_enum,
         priority=priority_enum,
         due_date_from=due_from_dt,
@@ -217,14 +223,14 @@ async def list_todos(
         page=page,
         limit=limit
     )
-    
+
     # Convert to response format
     todo_list = [TodoRead.from_orm(todo) for todo in todos]
-    
+
     # Calculate pagination metadata
     total = len(todo_list)  # This would require a separate count query in a real implementation
     total_pages = (total + limit - 1) // limit if limit > 0 else 1
-    
+
     return PaginatedTodos(
         items=todo_list,
         pagination={
@@ -244,11 +250,12 @@ async def create_todo(
 ):
     """
     Create a new todo for the authenticated user
+    The todo will be associated with the authenticated user
     """
     todo = TodoService.create_todo(
         session=session,
         todo_create=todo_create,
-        user_id=current_user.id
+        user_id=current_user.id  # User isolation: associate todo with current user
     )
     return TodoRead.from_orm(todo)
 
@@ -261,19 +268,20 @@ async def get_todo(
 ):
     """
     Get a specific todo by ID
+    User isolation: only return the todo if it belongs to the authenticated user
     """
     todo = TodoService.get_todo(
         session=session,
         todo_id=todo_id,
-        user_id=current_user.id
+        user_id=current_user.id  # User isolation: only fetch if it belongs to current user
     )
-    
+
     if not todo:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Todo not found"
+            detail="Todo not found or does not belong to the authenticated user"
         )
-    
+
     return TodoRead.from_orm(todo)
 
 
@@ -286,20 +294,21 @@ async def update_todo(
 ):
     """
     Update an existing todo
+    User isolation: only allow updates if the todo belongs to the authenticated user
     """
     todo = TodoService.update_todo(
         session=session,
         todo_id=todo_id,
-        user_id=current_user.id,
+        user_id=current_user.id,  # User isolation: only update if it belongs to current user
         todo_update=todo_update
     )
-    
+
     if not todo:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Todo not found"
+            detail="Todo not found or does not belong to the authenticated user"
         )
-    
+
     return TodoRead.from_orm(todo)
 
 
@@ -312,20 +321,21 @@ async def complete_todo(
 ):
     """
     Mark a todo as completed or incomplete
+    User isolation: only allow updates if the todo belongs to the authenticated user
     """
     todo = TodoService.complete_todo(
         session=session,
         todo_id=todo_id,
-        user_id=current_user.id,
+        user_id=current_user.id,  # User isolation: only update if it belongs to current user
         completed=todo_complete.completed
     )
-    
+
     if not todo:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Todo not found"
+            detail="Todo not found or does not belong to the authenticated user"
         )
-    
+
     return TodoRead.from_orm(todo)
 
 
@@ -337,17 +347,18 @@ async def delete_todo(
 ):
     """
     Delete a specific todo
+    User isolation: only allow deletion if the todo belongs to the authenticated user
     """
     success = TodoService.delete_todo(
         session=session,
         todo_id=todo_id,
-        user_id=current_user.id
+        user_id=current_user.id  # User isolation: only delete if it belongs to current user
     )
-    
+
     if not success:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Todo not found"
+            detail="Todo not found or does not belong to the authenticated user"
         )
 
 
@@ -360,24 +371,198 @@ async def search_todos(
 ):
     """
     Search todos with keyword matching
+    User isolation: only search within the authenticated user's todos
     """
     if not q or len(q.strip()) == 0:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Search query cannot be empty"
         )
-    
+
     if limit < 1 or limit > 100:
         limit = 20
-    
+
     todos = TodoService.search_todos(
         session=session,
-        user_id=current_user.id,
+        user_id=current_user.id,  # User isolation: only search within current user's todos
         query=q.strip(),
         limit=limit
     )
-    
+
     return [TodoRead.from_orm(todo) for todo in todos]
+
+
+# PROJECT ENDPOINTS
+@router.get("/projects", response_model=PaginatedProjects)
+async def list_projects(
+    status: Optional[str] = None,
+    search: Optional[str] = None,
+    sort: Optional[str] = None,
+    page: int = 1,
+    limit: int = 10,
+    current_user: User = Depends(get_current_active_user),
+    session: Session = Depends(get_session)
+):
+    """
+    List projects for the authenticated user with optional filters
+    All data is isolated to the authenticated user
+    """
+    # Validate pagination parameters
+    if page < 1:
+        page = 1
+    if limit < 1 or limit > 100:
+        limit = 10
+
+    # Get projects - user isolation is enforced by passing current_user.id
+    projects = ProjectService.list_projects(
+        session=session,
+        user_id=current_user.id,  # User isolation: only fetch projects for this user
+        status=status,
+        search=search,
+        sort=sort,
+        page=page,
+        limit=limit
+    )
+
+    # Convert to response format
+    project_list = [ProjectRead.from_orm(project) for project in projects]
+
+    # Calculate pagination metadata
+    total = len(projects)  # This would require a separate count query in a real implementation
+    total_pages = (total + limit - 1) // limit if limit > 0 else 1
+
+    return PaginatedProjects(
+        items=project_list,
+        pagination={
+            "page": page,
+            "limit": limit,
+            "total": total,
+            "total_pages": total_pages
+        }
+    )
+
+
+@router.post("/projects", response_model=ProjectRead, status_code=status.HTTP_201_CREATED)
+async def create_project(
+    project_create: ProjectCreate,
+    current_user: User = Depends(get_current_active_user),
+    session: Session = Depends(get_session)
+):
+    """
+    Create a new project for the authenticated user
+    The project will be associated with the authenticated user
+    """
+    project = ProjectService.create_project(
+        session=session,
+        project_create=project_create,
+        owner_id=current_user.id  # User isolation: associate project with current user
+    )
+    return ProjectRead.from_orm(project)
+
+
+@router.get("/projects/{project_id}", response_model=ProjectRead)
+async def get_project(
+    project_id: uuid.UUID,
+    current_user: User = Depends(get_current_active_user),
+    session: Session = Depends(get_session)
+):
+    """
+    Get a specific project by ID
+    User isolation: only return the project if it belongs to the authenticated user
+    """
+    project = ProjectService.get_project(
+        session=session,
+        project_id=project_id,
+        user_id=current_user.id  # User isolation: only fetch if it belongs to current user
+    )
+
+    if not project:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found or does not belong to the authenticated user"
+        )
+
+    return ProjectRead.from_orm(project)
+
+
+@router.put("/projects/{project_id}", response_model=ProjectRead)
+async def update_project(
+    project_id: uuid.UUID,
+    project_update: ProjectUpdate,
+    current_user: User = Depends(get_current_active_user),
+    session: Session = Depends(get_session)
+):
+    """
+    Update an existing project
+    User isolation: only allow updates if the project belongs to the authenticated user
+    """
+    project = ProjectService.update_project(
+        session=session,
+        project_id=project_id,
+        user_id=current_user.id,  # User isolation: only update if it belongs to current user
+        project_update=project_update
+    )
+
+    if not project:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found or does not belong to the authenticated user"
+        )
+
+    return ProjectRead.from_orm(project)
+
+
+@router.delete("/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_project(
+    project_id: uuid.UUID,
+    current_user: User = Depends(get_current_active_user),
+    session: Session = Depends(get_session)
+):
+    """
+    Delete a specific project
+    User isolation: only allow deletion if the project belongs to the authenticated user
+    """
+    success = ProjectService.delete_project(
+        session=session,
+        project_id=project_id,
+        user_id=current_user.id  # User isolation: only delete if it belongs to current user
+    )
+
+    if not success:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found or does not belong to the authenticated user"
+        )
+
+
+@router.get("/projects/search", response_model=List[ProjectRead])
+async def search_projects(
+    q: str,
+    limit: int = 20,
+    current_user: User = Depends(get_current_active_user),
+    session: Session = Depends(get_session)
+):
+    """
+    Search projects with keyword matching
+    User isolation: only search within the authenticated user's projects
+    """
+    if not q or len(q.strip()) == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Search query cannot be empty"
+        )
+
+    if limit < 1 or limit > 100:
+        limit = 20
+
+    projects = ProjectService.search_projects(
+        session=session,
+        user_id=current_user.id,  # User isolation: only search within current user's projects
+        query=q.strip(),
+        limit=limit
+    )
+
+    return [ProjectRead.from_orm(project) for project in projects]
 
 
 # AI ENDPOINTS (Placeholder - will be implemented in Phase III)

@@ -13,18 +13,26 @@ from typing import Generator
 load_dotenv()
 
 # Get database URL from environment variables
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://user:password@localhost/dbname")
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./todo_app_test.db")
 
 # Create the database engine
-# For Neon, we'll use asyncpg driver which is more efficient for PostgreSQL
-engine = create_engine(
-    DATABASE_URL,
-    echo=False,  # Set to True for SQL debugging
-    pool_size=20,  # Connection pool size
-    max_overflow=30,  # Maximum overflow connections
-    pool_pre_ping=True,  # Verify connections before use
-    pool_recycle=300,  # Recycle connections after 5 minutes
-)
+# Configure based on database type
+if DATABASE_URL.startswith("sqlite"):
+    engine = create_engine(
+        DATABASE_URL,
+        echo=False,  # Set to True for SQL debugging
+        connect_args={"check_same_thread": False}  # Needed for SQLite
+    )
+else:
+    # PostgreSQL configuration
+    engine = create_engine(
+        DATABASE_URL,
+        echo=False,
+        pool_size=20,
+        max_overflow=30,
+        pool_pre_ping=True,
+        pool_recycle=300,
+    )
 
 
 def create_db_and_tables():

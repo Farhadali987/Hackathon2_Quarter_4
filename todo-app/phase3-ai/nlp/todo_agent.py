@@ -17,7 +17,14 @@ from deep_translator import GoogleTranslator
 import nltk
 from nltk.tokenize import word_tokenize
 from nltk.tag import pos_tag
-import spacy
+
+# Conditionally import spaCy if available
+try:
+    import spacy
+    SPACY_AVAILABLE = True
+except ImportError:
+    spacy = None
+    SPACY_AVAILABLE = False
 
 # Load environment variables
 load_dotenv()
@@ -25,11 +32,14 @@ load_dotenv()
 # Initialize OpenAI
 openai.api_key = os.getenv("OPENAI_API_KEY")
 
-# Initialize spaCy for English (you might need to download this: python -m spacy download en_core_web_sm)
-try:
-    nlp = spacy.load("en_core_web_sm")
-except OSError:
-    print("spaCy model not found. Please install with: python -m spacy download en_core_web_sm")
+# Initialize spaCy for English if available
+if SPACY_AVAILABLE:
+    try:
+        nlp = spacy.load("en_core_web_sm")
+    except OSError:
+        print("spaCy model not found. Please install with: python -m spacy download en_core_web_sm")
+        nlp = None
+else:
     nlp = None
 
 # Download required NLTK data

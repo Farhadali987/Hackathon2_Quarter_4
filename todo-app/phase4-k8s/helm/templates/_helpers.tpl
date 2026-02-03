@@ -60,3 +60,95 @@ Create the name of the service account to use
 {{- default "default" .Values.serviceAccount.name }}
 {{- end }}
 {{- end }}
+
+{{/*
+Backend-specific definitions
+*/}}
+{{- define "todo-app.backend.name" -}}
+{{- default (printf "%s-backend" .Chart.Name) .Values.backend.nameOverride | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{- define "todo-app.backend.fullname" -}}
+{{- if .Values.backend.fullnameOverride -}}
+{{- .Values.backend.fullnameOverride | trunc 63 | trimSuffix "-" -}}
+{{- else -}}
+{{- $name := default (printf "%s-backend" .Chart.Name) .Values.backend.nameOverride -}}
+{{- if contains $name .Release.Name -}}
+{{- .Release.Name | trunc 63 | trimSuffix "-" -}}
+{{- else -}}
+{{- printf "%s-%s" .Release.Name $name | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "todo-app.backend.labels" -}}
+{{ include "todo-app.labels" . }}
+app.kubernetes.io/component: backend
+{{- end -}}
+
+{{- define "todo-app.backend.selectorLabels" -}}
+{{ include "todo-app.selectorLabels" . }}
+app.kubernetes.io/component: backend
+{{- end -}}
+
+{{- define "todo-app.backend.serviceAccountName" -}}
+{{- if .Values.backend.serviceAccount.create -}}
+    {{ default (include "todo-app.backend.fullname" .) .Values.backend.serviceAccount.name }}
+{{- else -}}
+    {{ default "default" .Values.backend.serviceAccount.name }}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Frontend-specific definitions
+*/}}
+{{- define "todo-app.frontend.name" -}}
+{{- default (printf "%s-frontend" .Chart.Name) .Values.frontend.nameOverride | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{- define "todo-app.frontend.fullname" -}}
+{{- if .Values.frontend.fullnameOverride -}}
+{{- .Values.frontend.fullnameOverride | trunc 63 | trimSuffix "-" -}}
+{{- else -}}
+{{- $name := default (printf "%s-frontend" .Chart.Name) .Values.frontend.nameOverride -}}
+{{- if contains $name .Release.Name -}}
+{{- .Release.Name | trunc 63 | trimSuffix "-" -}}
+{{- else -}}
+{{- printf "%s-%s" .Release.Name $name | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "todo-app.frontend.labels" -}}
+{{ include "todo-app.labels" . }}
+app.kubernetes.io/component: frontend
+{{- end -}}
+
+{{- define "todo-app.frontend.selectorLabels" -}}
+{{ include "todo-app.selectorLabels" . }}
+app.kubernetes.io/component: frontend
+{{- end -}}
+
+{{- define "todo-app.frontend.serviceAccountName" -}}
+{{- if .Values.frontend.serviceAccount.create -}}
+    {{ default (include "todo-app.frontend.fullname" .) .Values.frontend.serviceAccount.name }}
+{{- else -}}
+    {{ default "default" .Values.frontend.serviceAccount.name }}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Redis-specific definitions
+*/}}
+{{- define "todo-app.redis.fullname" -}}
+{{- if .Values.redis.fullnameOverride -}}
+{{- .Values.redis.fullnameOverride | trunc 63 | trimSuffix "-" -}}
+{{- else -}}
+{{- $name := default "redis" .Values.redis.nameOverride -}}
+{{- if contains $name .Release.Name -}}
+{{- .Release.Name | trunc 63 | trimSuffix "-" -}}
+{{- else -}}
+{{- printf "%s-%s" .Release.Name $name | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}

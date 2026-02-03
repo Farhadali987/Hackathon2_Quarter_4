@@ -3,7 +3,7 @@ Pydantic models for API requests and responses
 Following the API specification created in the project spec
 """
 
-from pydantic import BaseModel, EmailStr, field_validator
+from pydantic import BaseModel, field_validator
 from datetime import datetime
 from typing import Optional, List
 from uuid import UUID
@@ -12,8 +12,8 @@ from .models import TodoStatus, TodoPriority
 
 class UserBase(BaseModel):
     """Base model for user data"""
-    email: EmailStr
-    name: str
+    email: str
+    name: Optional[str] = None
 
 
 class UserCreate(UserBase):
@@ -39,7 +39,7 @@ class UserCreate(UserBase):
 class UserUpdate(BaseModel):
     """Model for updating user information"""
     name: Optional[str] = None
-    email: Optional[EmailStr] = None
+    email: Optional[str] = None
 
     @field_validator('name')
     @classmethod
@@ -60,6 +60,12 @@ class UserRead(UserBase):
     class Config:
         from_attributes = True
 
+
+
+class LoginRequest(BaseModel):
+    """Model for login request"""
+    email: str
+    password: str
 
 class Token(BaseModel):
     """Model for JWT token"""
@@ -185,6 +191,91 @@ class TodoSearch(BaseModel):
         if v < 1 or v > 100:
             raise ValueError('Limit must be between 1 and 100')
         return v
+
+
+class ProjectBase(BaseModel):
+    """Base model for project data"""
+    name: str
+    description: Optional[str] = None
+    status: str = "active"  # active, completed, cancelled
+    start_date: Optional[datetime] = None
+    end_date: Optional[datetime] = None
+
+    @field_validator('name')
+    @classmethod
+    def name_must_be_valid(cls, v):
+        if len(v) < 1 or len(v) > 100:
+            raise ValueError('Name must be between 1 and 100 characters')
+        return v
+
+    @field_validator('description')
+    @classmethod
+    def description_must_be_valid(cls, v):
+        if v is not None and len(v) > 500:
+            raise ValueError('Description must be at most 500 characters')
+        return v
+
+    @field_validator('status')
+    @classmethod
+    def status_must_be_valid(cls, v):
+        valid_statuses = ["active", "completed", "cancelled"]
+        if v not in valid_statuses:
+            raise ValueError(f'Status must be one of: {", ".join(valid_statuses)}')
+        return v
+
+
+class ProjectCreate(ProjectBase):
+    """Model for creating a new project"""
+    pass
+
+
+class ProjectUpdate(BaseModel):
+    """Model for updating an existing project"""
+    name: Optional[str] = None
+    description: Optional[str] = None
+    status: Optional[str] = None
+    start_date: Optional[datetime] = None
+    end_date: Optional[datetime] = None
+
+    @field_validator('name')
+    @classmethod
+    def name_must_be_valid(cls, v):
+        if v is not None and (len(v) < 1 or len(v) > 100):
+            raise ValueError('Name must be between 1 and 100 characters')
+        return v
+
+    @field_validator('description')
+    @classmethod
+    def description_must_be_valid(cls, v):
+        if v is not None and len(v) > 500:
+            raise ValueError('Description must be at most 500 characters')
+        return v
+
+    @field_validator('status')
+    @classmethod
+    def status_must_be_valid(cls, v):
+        if v is not None:
+            valid_statuses = ["active", "completed", "cancelled"]
+            if v not in valid_statuses:
+                raise ValueError(f'Status must be one of: {", ".join(valid_statuses)}')
+        return v
+
+
+class ProjectRead(ProjectBase):
+    """Model for reading a project"""
+    id: UUID
+    created_at: datetime
+    updated_at: datetime
+    owner_id: UUID
+
+    class Config:
+        from_attributes = True
+
+
+class PaginatedProjects(BaseModel):
+    """Model for paginated project responses"""
+    items: List[ProjectRead]
+    pagination: dict
 
 
 class PaginatedTodos(BaseModel):

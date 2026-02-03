@@ -1,0 +1,76 @@
+# Spec-Kit Plus Configuration for Evolution of Todo Project
+
+project:
+  name: "Evolution of Todo"
+  version: "1.0.0"
+  description: "A comprehensive project demonstrating the evolution from console app to cloud-native AI system"
+  phases:
+    - name: "Console Application"
+      number: 1
+      status: "completed"
+    - name: "Full-Stack Web Application"
+      number: 2
+      status: "in-progress"
+    - name: "AI Chatbot Integration"
+      number: 3
+      status: "planned"
+    - name: "Kubernetes Deployment"
+      number: 4
+      status: "planned"
+    - name: "Advanced Cloud-Native Features"
+      number: 5
+      status: "planned"
+
+specification:
+  directory: "./specs"
+  template: "./.specify/templates/spec-template.md"
+  validation:
+    required_sections:
+      - "User Scenarios & Testing"
+      - "Requirements"
+      - "Success Criteria"
+    quality_checks:
+      - "No implementation details in spec"
+      - "All requirements are testable"
+      - "Success criteria are measurable"
+
+development:
+  workflow: "spec-driven"
+  ai_assistance_required: true
+  constitutional_compliance: true
+  traceability_required: true
+
+repository:
+  type: "monorepo"
+  structure:
+    - "todo-app/phase1-console"
+    - "todo-app/phase2-webapp"
+    - "todo-app/phase3-ai"
+    - "todo-app/phase4-k8s"
+    - "todo-app/phase5-cloud-native"
+    - "specs/"
+    - "history/"
+
+agents:
+  enabled: true
+  types:
+    - "phase1-todo-app-implementer"
+    - "fullstack-expert-phase2"
+    - "todo-chatbot-agent"
+    - "minikube-deployer"
+    - "cloud-native-architect"
+  directory: "./.specify/agents"
+
+output:
+  artifacts:
+    - "source_code"
+    - "documentation"
+    - "tests"
+    - "deployment_configs"
+    - "demo_materials"
+  formats:
+    - "markdown"
+    - "yaml"
+    - "json"
+    - "dockerfile"
+    - "k8s_manifests"

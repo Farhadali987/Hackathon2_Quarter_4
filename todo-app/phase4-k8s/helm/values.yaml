@@ -1,112 +1,174 @@
 # Default values for todo-app
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
 
-# Image configuration
-image:
-  backend:
-    repository: todo-backend
-    pullPolicy: IfNotPresent
-    # Overrides the image tag whose default is the chart appVersion.
-    tag: ""
-  frontend:
+# Global settings
+global:
+  postgresql:
+    auth:
+      postgresqlPassword: "todo-postgres-password"
+      database: "todo_db"
+  redis:
+    auth:
+      enabled: false
+
+# Frontend configuration
+frontend:
+  replicaCount: 1
+  image:
     repository: todo-frontend
     pullPolicy: IfNotPresent
     # Overrides the image tag whose default is the chart appVersion.
-    tag: ""
+    tag: "latest"
+  imagePullSecrets: []
+  nameOverride: ""
+  fullnameOverride: "todo-frontend"
 
-# Service configuration
-service:
-  backend:
-    type: ClusterIP
-    port: 8000
-  frontend:
+  serviceAccount:
+    # Specifies whether a service account should be created
+    create: true
+    # Annotations to add to the service account
+    annotations: {}
+    # The name of the service account to use.
+    # If not set and create is true, a name is generated using the fullname template
+    name: ""
+
+  podAnnotations: {}
+  podLabels: {}
+
+  podSecurityContext: {}
+    # fsGroup: 2000
+
+  securityContext: {}
+    # capabilities:
+    #   drop:
+    #   - ALL
+    # readOnlyRootFilesystem: true
+    # runAsNonRoot: true
+    # runAsUser: 1000
+
+  service:
     type: ClusterIP
     port: 3000
 
-# Ingress configuration
-ingress:
-  enabled: true
-  className: "nginx"
-  annotations:
-    kubernetes.io/ingress.class: nginx
-    nginx.ingress.kubernetes.io/rewrite-target: /
-  hosts:
-    - host: todo.local
-      paths:
-        - path: /
-          pathType: Prefix
-        - path: /api
-          pathType: Prefix
+  ingress:
+    enabled: true
+    className: ""
+    annotations: {}
+      # kubernetes.io/ingress.class: nginx
+      # kubernetes.io/tls-acme: "true"
+    hosts:
+      - host: todo.local
+        paths:
+          - path: /
+            pathType: ImplementationSpecific
+    tls: []
+    #  - secretName: chart-example-tls
+    #    hosts:
+    #      - chart-example.local
 
-# Resource limits and requests
-resources:
-  backend:
+  resources: {}
     # We usually recommend not to specify default resources and to leave this as a conscious
     # choice for the user. This also increases chances charts run on environments with little
     # resources, such as Minikube. If you do want to specify resources, uncomment the following
     # lines, adjust them as necessary, and remove the curly braces after 'resources:'.
-    limits:
-      cpu: 500m
-      memory: 512Mi
-    requests:
-      cpu: 250m
-      memory: 256Mi
-  frontend:
-    limits:
-      cpu: 200m
-      memory: 256Mi
-    requests:
-      cpu: 100m
-      memory: 128Mi
+    # limits:
+    #   cpu: 100m
+    #   memory: 128Mi
+    # requests:
+    #   cpu: 100m
+    #   memory: 128Mi
 
-# Database configuration
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 100
+    targetCPUUtilizationPercentage: 80
+    # targetMemoryUtilizationPercentage: 80
+
+  nodeSelector: {}
+
+  tolerations: []
+
+  affinity: {}
+
+# Backend configuration
+backend:
+  replicaCount: 1
+  image:
+    repository: todo-backend
+    pullPolicy: IfNotPresent
+    # Overrides the image tag whose default is the chart appVersion.
+    tag: "latest"
+  imagePullSecrets: []
+  nameOverride: ""
+  fullnameOverride: "todo-backend"
+
+  serviceAccount:
+    # Specifies whether a service account should be created
+    create: true
+    # Annotations to add to the service account
+    annotations: {}
+    # The name of the service account to use.
+    # If not set and create is true, a name is generated using the fullname template
+    name: ""
+
+  podAnnotations: {}
+  podLabels: {}
+
+  podSecurityContext: {}
+    # fsGroup: 2000
+
+  securityContext: {}
+    # capabilities:
+    #   drop:
+    #   - ALL
+    # readOnlyRootFilesystem: true
+    # runAsNonRoot: true
+    # runAsUser: 1000
+
+  service:
+    type: ClusterIP
+    port: 8000
+
+  resources: {}
+    # We usually recommend not to specify default resources and to leave this as a conscious
+    # choice for the user. This also increases chances charts run on environments with little
+    # resources, such as Minikube. If you do want to specify resources, uncomment the following
+    # lines, adjust them as necessary, and remove the curly braces after 'resources:'.
+    # limits:
+    #   cpu: 100m
+    #   memory: 128Mi
+    # requests:
+    #   cpu: 100m
+    #   memory: 128Mi
+
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 100
+    targetCPUUtilizationPercentage: 80
+    # targetMemoryUtilizationPercentage: 80
+
+  nodeSelector: {}
+
+  tolerations: []
+
+  affinity: {}
+
+# PostgreSQL subchart configuration
 postgresql:
   enabled: true
   auth:
-    postgresPassword: "todo-postgres-password"
+    postgresqlPassword: "todo-postgres-password"
     database: "todo_db"
+  architecture: standalone
   primary:
     persistence:
       enabled: false
 
-# Redis configuration
+# Redis subchart configuration
 redis:
-  enabled: true
+  enabled: false
   auth:
     enabled: false
-  master:
-    persistence:
-      enabled: false
-
-# Todo App Configuration
-todoApp:
-  config:
-    # Backend configuration
-    databaseUrl: "postgresql://todo-db:5432/todo_db"
-    redisUrl: "redis://todo-redis:6379"
-    algorithm: "HS256"
-    accessTokenExpireMinutes: "30"
-    
-    # Frontend configuration  
-    nextPublicBackendApiUrl: "http://todo-backend:8000/api/v1"
-    
-    # AI configuration
-    aiModel: "gpt-3.5-turbo"
-    aiTemperature: "0.3"
-  
-  secrets:
-    secretKey: "09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7"
-    openaiApiKey: "your-openai-api-key-here"
-    dbPassword: "password"
-    jwtSecret: "09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7"
-
-# Replica counts
-replicaCount:
-  backend: 2
-  frontend: 2
-
-# Node selectors and tolerations (if needed)
-nodeSelector: {}
-
-tolerations: []
-
-affinity: {}

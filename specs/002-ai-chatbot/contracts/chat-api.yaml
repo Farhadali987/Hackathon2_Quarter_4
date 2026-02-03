@@ -1,0 +1,307 @@
+openapi: 3.0.3
+info:
+  title: Todo AI Chatbot API
+  description: REST API for natural language task management through conversational interface
+  version: 1.0.0
+  contact:
+    name: Phase III Todo AI Chatbot Team
+
+servers:
+  - url: http://localhost:8000
+    description: Development server
+  - url: https://api-staging.todo-chatbot.example.com
+    description: Staging server
+  - url: https://api.todo-chatbot.example.com
+    description: Production server
+
+security:
+  - BearerAuth: []
+
+paths:
+  /api/chat:
+    post:
+      summary: Process natural language message
+      description: |
+        Processes a user's natural language message and returns an AI-generated response.
+        The AI agent interprets the message, executes appropriate MCP tools for task management,
+        and generates a conversational response. All conversation history is persisted in the database.
+      operationId: processMessage
+      tags:
+        - Chat
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+            examples:
+              newConversation:
+                summary: Start new conversation
+                value:
+                  message: "Add buy milk to my todo list"
+                  conversation_id: null
+              existingConversation:
+                summary: Continue existing conversation
+                value:
+                  message: "Show my pending tasks"
+                  conversation_id: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Successful response with AI-generated message
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+              examples:
+                taskCreated:
+                  summary: Task creation response
+                  value:
+                    conversation_id: "550e8400-e29b-41d4-a716-446655440000"
+                    message: "I've added 'buy milk' to your todo list. The task has been created successfully."
+                    timestamp: "2026-01-27T12:34:56.789Z"
+                taskListed:
+                  summary: Task listing response
+                  value:
+                    conversation_id: "550e8400-e29b-41d4-a716-446655440000"
+                    message: "You have 3 pending tasks:\n1. Buy milk\n2. Complete project report\n3. Call dentist"
+                    timestamp: "2026-01-27T12:35:10.123Z"
+        '401':
+          description: Unauthorized - Invalid or missing JWT token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                missingToken:
+                  summary: Missing authentication token
+                  value:
+                    error: "Unauthorized"
+                    message: "Authentication token is required"
+                    code: "missing_token"
+                invalidToken:
+                  summary: Invalid authentication token
+                  value:
+                    error: "Unauthorized"
+                    message: "Invalid authentication token"
+                    code: "invalid_token"
+                expiredToken:
+                  summary: Expired authentication token
+                  value:
+                    error: "Unauthorized"
+                    message: "Authentication token has expired"
+                    code: "token_expired"
+        '400':
+          description: Bad Request - Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                emptyMessage:
+                  summary: Empty message
+                  value:
+                    error: "Bad Request"
+                    message: "Message cannot be empty"
+                    code: "invalid_input"
+                invalidConversationId:
+                  summary: Invalid conversation ID format
+                  value:
+                    error: "Bad Request"
+                    message: "Invalid conversation_id format (must be UUID)"
+                    code: "invalid_conversation_id"
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                serverError:
+                  summary: Generic server error
+                  value:
+                    error: "Internal Server Error"
+                    message: "An unexpected error occurred while processing your request"
+                    code: "internal_error"
+                aiServiceError:
+                  summary: AI service unavailable
+                  value:
+                    error: "Internal Server Error"
+                    message: "AI service is temporarily unavailable. Please try again later."
+                    code: "ai_service_error"
+
+  /api/conversations/{conversation_id}/history:
+    get:
+      summary: Get conversation history
+      description: Retrieves the message history for a specific conversation
+      operationId: getConversationHistory
+      tags:
+        - Chat
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          description: UUID of the conversation
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of messages to return (default 50, max 100)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: offset
+          in: query
+          required: false
+          description: Number of messages to skip (for pagination)
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Conversation history retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationHistoryResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Conversation not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Better Auth JWT token
+
+  schemas:
+    ChatRequest:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          description: User's natural language input
+          minLength: 1
+          maxLength: 2000
+          example: "Add buy milk to my todo list"
+        conversation_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Existing conversation ID (null for new conversation)
+          example: "550e8400-e29b-41d4-a716-446655440000"
+
+    ChatResponse:
+      type: object
+      required:
+        - conversation_id
+        - message
+        - timestamp
+      properties:
+        conversation_id:
+          type: string
+          format: uuid
+          description: Conversation identifier (new or existing)
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        message:
+          type: string
+          description: AI assistant's response
+          example: "I've added 'buy milk' to your todo list."
+        timestamp:
+          type: string
+          format: date-time
+          description: Response timestamp (ISO 8601)
+          example: "2026-01-27T12:34:56.789Z"
+
+    ConversationHistoryResponse:
+      type: object
+      required:
+        - conversation_id
+        - messages
+        - total_count
+      properties:
+        conversation_id:
+          type: string
+          format: uuid
+          description: Conversation identifier
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessageItem'
+          description: Array of messages in chronological order
+        total_count:
+          type: integer
+          description: Total number of messages in the conversation
+          example: 42
+
+    MessageItem:
+      type: object
+      required:
+        - id
+        - role
+        - content
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Message identifier
+        role:
+          type: string
+          enum: [user, assistant]
+          description: Message sender role
+        content:
+          type: string
+          description: Message content
+        created_at:
+          type: string
+          format: date-time
+          description: Message timestamp (ISO 8601)
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          description: Error type
+          example: "Unauthorized"
+        message:
+          type: string
+          description: Human-readable error message
+          example: "Authentication token is required"
+        code:
+          type: string
+          description: Machine-readable error code
+          example: "missing_token"
+        details:
+          type: object
+          description: Additional error details (optional)
+          additionalProperties: true
+
+tags:
+  - name: Chat
+    description: Conversational interface for task management

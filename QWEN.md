@@ -1,4 +1,4 @@
-# Qwen Code Rules
+﻿# Qwen Code Rules
 
 This file is generated during init for the selected agent.
 
@@ -208,3 +208,69 @@ Wait for consent; never auto-create ADRs. Group related decisions (stacks, authe
 
 ## Code Standards
 See `.specify/memory/constitution.md` for code quality, testing, performance, security, and architecture principles.
+
+## Reusable Agents for the Evolution of Todo Project
+
+This project uses specialized agents for different phases of development:
+
+### Phase I: Console Application
+- **Agent**: `phase1-todo-app-implementer`
+- **Focus**: Python console application with in-memory storage
+- **Location**: `.specify/agents/phase1-todo-app-implementer.md`
+- **Capabilities**: Implement Task dataclass, InMemoryStorage, CLI, error handling
+
+### Phase II: Full-Stack Web Application
+- **Agent**: `fullstack-expert-phase2`
+- **Focus**: Next.js frontend + FastAPI backend with authentication
+- **Location**: `.specify/agents/fullstack-expert-phase2.md`
+- **Capabilities**: Implement frontend components, backend APIs, auth, database integration
+
+### Phase III: AI Chatbot
+- **Agent**: `todo-chatbot-agent`
+- **Focus**: AI-powered chatbot with natural language processing
+- **Location**: `.specify/agents/todo-chatbot-agent.md`
+- **Capabilities**: OpenAI integration, MCP tools, ChatKit frontend, conversation management
+
+### Phase IV: Kubernetes Deployment
+- **Agent**: `minikube-deployer`
+- **Focus**: Containerization and Kubernetes deployment
+- **Location**: `.specify/agents/minikube-deployer.md`
+- **Capabilities**: Docker, Helm charts, Kubernetes manifests, Minikube deployment
+
+### Phase V: Advanced Cloud Patterns
+- **Agent**: `cloud-native-architect`
+- **Focus**: Dapr, Redpanda, and advanced cloud-native features
+- **Location**: `.specify/agents/cloud-native-architect.md`
+- **Capabilities**: Dapr integration, event-driven architecture, distributed systems
+
+## Prompt Examples for Each Phase
+
+### Phase I Prompts
+- "Implement the Task dataclass with id, title, description, and completed fields"
+- "Create the InMemoryStorage class with add_task, get_all_tasks, and update_task methods"
+- "Add error handling to the CLI class for invalid task IDs"
+- "Write unit tests for the storage module"
+
+### Phase II Prompts
+- "Create the Task SQLModel with priority, tags, and due_date fields"
+- "Implement the authentication API endpoints using Better Auth patterns"
+- "Create the task management frontend components with React hooks"
+- "Add filtering and sorting functionality to the task dashboard"
+
+### Phase III Prompts
+- "Create an MCP tool for adding tasks from natural language input"
+- "Implement intent recognition for task management commands"
+- "Set up the conversation management system in Neon DB"
+- "Integrate the chatbot with the existing backend services"
+
+### Phase IV Prompts
+- "Create a Dockerfile for the Next.js frontend with multi-stage build"
+- "Write Kubernetes deployment manifests for the backend service"
+- "Create a Helm chart for the entire todo application"
+- "Set up ingress configuration for external access"
+
+### Phase V Prompts
+- "Configure Dapr state management for task persistence"
+- "Implement pub/sub messaging for task notifications using Dapr"
+- "Set up Redpanda for event streaming in the task system"
+- "Create Dapr component configurations for the application"

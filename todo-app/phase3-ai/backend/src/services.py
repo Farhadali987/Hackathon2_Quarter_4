@@ -1,218 +1,155 @@
 """
-Business logic services for Phase III with AI integration
-Extending the services with AI-specific operations
+Business logic for conversation orchestration with AI integration.
 """
 
-from sqlmodel import Session, select
-from typing import List, Optional
-from datetime import datetime
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 from uuid import UUID
-import json
+from datetime import datetime
 
-# Import models and schemas
-from .models import User, Todo, AIInteraction, AITodoSuggestion
-from .schemas import AICommandRequest, AIVoiceCommandRequest
-from ...phase2_webapp.backend.src.services import TodoService, UserService
-
-# Import AI components
-from ...phase3-ai.ai_integrator import TodoAIIntegrator
+from models import Conversation, Message
+from schemas_models.base_schemas import ChatResponse
+from agents.chat_agent import ChatAgent
 
 
-class AIInteractionService:
-    """
-    Service class for AI interaction operations
-    """
-    
-    @staticmethod
-    async def create_interaction(
-        session: Session,
-        user_id: UUID,
-        interaction_type: str,
-        input_text: str,
-        processed_command: Optional[dict] = None,
-        response: Optional[str] = None,
-        confidence: Optional[float] = None
-    ) -> AIInteraction:
-        """
-        Create a new AI interaction record
-        """
-        interaction = AIInteraction(
-            user_id=user_id,
-            interaction_type=interaction_type,
-            input_text=input_text,
-            processed_command=json.dumps(processed_command) if processed_command else None,
-            response=response,
-            confidence=confidence
-        )
-        
-        session.add(interaction)
-        session.commit()
-        session.refresh(interaction)
-        return interaction
-    
-    @staticmethod
-    def get_user_interactions(session: Session, user_id: UUID, limit: int = 50) -> List[AIInteraction]:
-        """
-        Get AI interactions for a user
-        """
-        return session.exec(
-            select(AIInteraction)
-            .where(AIInteraction.user_id == user_id)
-            .order_by(AIInteraction.created_at.desc())
-            .limit(limit)
-        ).all()
+class ConversationService:
+    """Service for managing conversations and orchestrating AI agent."""
 
+    def __init__(self, db: AsyncSession):
+        self.db = db
+        self.agent = ChatAgent()
 
-class AITodoSuggestionService:
-    """
-    Service class for AI todo suggestion operations
-    """
-    
-    @staticmethod
-    async def create_suggestion(
-        session: Session,
-        todo_id: Optional[UUID],
-        user_id: UUID,
-        suggestion_type: str,
-        suggested_value: str,
-        confidence: float,
-        rationale: Optional[str] = None,
-        applied: bool = False
-    ) -> AITodoSuggestion:
-        """
-        Create a new AI suggestion record
-        """
-        suggestion = AITodoSuggestion(
-            todo_id=todo_id,
-            user_id=user_id,
-            suggestion_type=suggestion_type,
-            suggested_value=suggested_value,
-            confidence=confidence,
-            rationale=rationale,
-            applied=applied
-        )
-        
-        session.add(suggestion)
-        session.commit()
-        session.refresh(suggestion)
-        return suggestion
-    
-    @staticmethod
-    def get_user_suggestions(session: Session, user_id: UUID) -> List[AITodoSuggestion]:
-        """
-        Get AI suggestions for a user
-        """
-        return session.exec(
-            select(AITodoSuggestion)
-            .where(AITodoSuggestion.user_id == user_id)
-            .order_by(AITodoSuggestion.created_at.desc())
-        ).all()
-
-
-class AITodoService:
-    """
-    Service class that integrates AI capabilities with todo operations
-    """
-    
-    def __init__(self):
-        self.ai_integrator = TodoAIIntegrator()
-    
-    async def process_natural_language_command(
-        self, 
-        session: Session,
-        user_id: UUID, 
-        command_request: AICommandRequest
-    ) -> dict:
-        """
-        Process a natural language command using AI
-        """
-        # Use the AI integrator to process the command
-        ai_response = await self.ai_integrator.process_natural_language_command(command_request)
-        
-        # Create an interaction record
-        await AIInteractionService.create_interaction(
-            session=session,
-            user_id=user_id,
-            interaction_type="text_command",
-            input_text=command_request.command,
-            processed_command={"action": ai_response.action, "parameters": ai_response.todo},
-            response=ai_response.message,
-            confidence=ai_response.get('confidence', 0.8)  # Assuming confidence is in response
-        )
-        
-        # If the action is CREATE and we have suggestions, create suggestion records
-        if ai_response.action == "create" and ai_response.todo and ai_response.suggestions:
-            for suggestion in ai_response.suggestions:
-                await AITodoSuggestionService.create_suggestion(
-                    session=session,
-                    todo_id=None,  # Will be associated after todo creation
-                    user_id=user_id,
-                    suggestion_type=suggestion["type"],
-                    suggested_value=suggestion["value"],
-                    confidence=suggestion["confidence"],
-                    rationale=suggestion["rationale"]
-                )
-        
-        return ai_response
-    
-    async def process_voice_command(
-        self, 
-        session: Session,
-        user_id: UUID, 
-        voice_request: AIVoiceCommandRequest
-    ) -> dict:
-        """
-        Process a voice command using AI
-        """
-        # Use the AI integrator to process the voice command
-        ai_response = await self.ai_integrator.process_voice_command(voice_request)
-        
-        # Create an interaction record
-        await AIInteractionService.create_interaction(
-            session=session,
-            user_id=user_id,
-            interaction_type="voice_command",
-            input_text=ai_response.transcript,
-            processed_command={"action": ai_response.action, "parameters": ai_response.todo},
-            response=ai_response.message,
-            confidence=ai_response.get('confidence', 0.7)  # Assuming confidence is in response
-        )
-        
-        return ai_response
-    
-    async def get_intelligent_suggestions(
+    async def process_message(
         self,
-        session: Session,
         user_id: UUID,
-        todo_data: Optional[dict] = None
-    ) -> List[dict]:
+        message: str,
+        conversation_id: UUID = None
+    ) -> ChatResponse:
         """
-        Get intelligent suggestions for a user
+        Process user message and generate AI response using OpenAI agent.
+
+        Args:
+            user_id: User ID
+            message: User's message
+            conversation_id: Optional existing conversation ID
+
+        Returns:
+            ChatResponse: AI response with conversation_id
         """
-        # Use the AI integrator to get suggestions
-        suggestions = await self.ai_integrator.get_intelligent_suggestions(user_id, todo_data)
-        
-        # Create suggestion records
-        for suggestion in suggestions:
-            await AITodoSuggestionService.create_suggestion(
-                session=session,
-                todo_id=None,  # Associated with a specific todo if provided
+        try:
+            # Get or create conversation
+            if conversation_id:
+                conversation = await self.db.get(Conversation, conversation_id)
+                if not conversation or str(conversation.user_id) != str(user_id):
+                    raise ValueError("Conversation not found or does not belong to user")
+            else:
+                conversation = Conversation(user_id=user_id)
+                self.db.add(conversation)
+                await self.db.flush()
+
+            # Fetch conversation history
+            conversation_history = []
+            if conversation.id:
+                conversation_history = await self.db.execute(
+                    select(Message).where(
+                        Message.conversation_id == conversation.id
+                    ).order_by(Message.created_at)
+                )
+                conversation_history = conversation_history.scalars().all()
+
+            # Store user message
+            user_msg = Message(
+                conversation_id=conversation.id,
                 user_id=user_id,
-                suggestion_type=suggestion["type"],
-                suggested_value=suggestion["value"],
-                confidence=suggestion["confidence"],
-                rationale=suggestion["rationale"]
+                role="user",
+                content=message
             )
-        
-        return suggestions
+            self.db.add(user_msg)
 
+            # Process with AI agent
+            try:
+                # Connect to MCP server if not connected
+                await self.agent.connect()
 
-# Extended service that includes both regular and AI functionality
-class ExtendedTodoService(TodoService):
-    """
-    Extended todo service that includes AI capabilities
-    """
-    
-    def __init__(self):
-        super().__init__()  # Initialize the parent service
-        self.ai_service = AITodoService()
+                ai_result = await self.agent.process_message(
+                    user_id=user_id,
+                    message=message,
+                    conversation_history=conversation_history
+                )
+
+                ai_response = ai_result.get("response", "I'm sorry, I couldn't process your request.")
+
+            except Exception as e:
+                ai_response = f"I encountered an error while processing your request: {str(e)}"
+            finally:
+                try:
+                    await self.agent.disconnect()
+                except:
+                    pass
+
+            # Store AI response
+            ai_msg = Message(
+                conversation_id=conversation.id,
+                user_id=user_id,
+                role="assistant",
+                content=ai_response
+            )
+            self.db.add(ai_msg)
+
+            await self.db.commit()
+
+            return ChatResponse(
+                conversation_id=conversation.id,
+                message=ai_response,
+                timestamp=datetime.utcnow()
+            )
+
+        except Exception as e:
+            await self.db.rollback()
+            raise e
+
+    async def get_conversation_history(
+        self,
+        user_id: UUID,
+        conversation_id: UUID
+    ) -> Optional[Conversation]:
+        """
+        Get conversation history for a user.
+
+        Args:
+            user_id: User ID
+            conversation_id: Conversation ID
+
+        Returns:
+            Conversation with messages or None
+        """
+        conversation = await self.db.get(Conversation, conversation_id)
+
+        if not conversation or str(conversation.user_id) != str(user_id):
+            return None
+
+        return conversation
+
+    async def list_conversations(
+        self,
+        user_id: UUID,
+        limit: int = 50
+    ) -> list[Conversation]:
+        """
+        List recent conversations for a user.
+
+        Args:
+            user_id: User ID
+            limit: Maximum number to return
+
+        Returns:
+            List of conversations
+        """
+        result = await self.db.execute(
+            select(Conversation)
+            .where(Conversation.user_id == user_id)
+            .order_by(Conversation.updated_at.desc())
+            .limit(limit)
+        )
+
+        return result.scalars().all()

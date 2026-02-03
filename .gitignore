@@ -1,0 +1,152 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+.pytest_cache/
+.coverage
+htmlcov/
+.hypothesis/
+
+# Virtual Environments
+venv/
+env/
+ENV/
+.venv/
+.env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Environment variables
+.env
+.env.local
+.env.production
+.env.development
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+dist/
+build/
+.nyc_output
+coverage/
+
+# Database
+*.db
+*.db-journal
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Docker
+Dockerfile*
+.dockerignore
+*.dockerfile
+docker-compose*.yml
+*.tar
+
+# Kubernetes
+*.secret.yaml
+secrets/
+.kube/
+kubeconfig*
+*.key
+*.crt
+.kubeconfig
+
+# Dapr
+.dapr/
+daprd
+*.dapr
+
+# Helm
+.helmignore
+charts/
+*.tgz
+.helm/
+
+# Terraform
+*.tfstate
+*.tfstate.*
+*.tfvars
+.terraform/
+.terraform.lock.hcl
+*.backup
+
+# Next.js
+.next/
+out/
+.svelte-kit/
+.nuxt/
+
+# FastAPI
+*.sqlite
+*.sqlite3
+
+# Better Auth
+.auth/
+
+# OpenAI
+.openai/
+
+# Redpanda
+.redpanda/
+
+# DigitalOcean
+.doctl/
+.do/
+
+# MCP (Model Context Protocol)
+.mcp/
+*.mcp
+
+# AI/ML
+*.ipynb_checkpoints/
+.mlruns/
+.wandb/
+*.ckpt
+*.pth
+*.h5
+*.onnx
+
+# Testing
+.pytest_cache/
+.cov/
+coverage.xml
+junit.xml

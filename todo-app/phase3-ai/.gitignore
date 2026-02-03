@@ -1,0 +1,74 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+logs/
+
+# Environment variables
+.env*
+.env
+
+# Database
+*.db
+*.db-journal
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+dist/
+build/
+
+# Documentation
+docs/_build/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Backend specific
+/backend/__pycache__/
+/backend/*.py[cod]
+/backend/*$py.class
+
+# MCP server
+/mcp/__pycache__/
+/mcp/*.py[cod]
+/mcp/*$py.class
+
+# NLP module
+/nlp/__pycache__/
+/nlp/*.py[cod]
+/nlp/*$py.class

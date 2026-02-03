@@ -1,14 +1,8 @@
-// next.config.js
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  output: 'export', // Export as a static site
-  trailingSlash: true, // Always add trailing slash to URLs
-  images: {
-    unoptimized: true // Required for export
-  },
-  env: {
-    BACKEND_API_URL: process.env.BACKEND_API_URL || 'http://localhost:8000/api/v1',
-  }
-}
+  reactStrictMode: true,
+  // Note: We're connecting directly to the FastAPI backend from the frontend
+  // No need for API rewrites since we're using NEXT_PUBLIC_API_URL
+};
 
-module.exports = nextConfig
+module.exports = nextConfig;

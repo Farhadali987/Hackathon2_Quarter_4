@@ -1,72 +1,74 @@
-# Evolution of Todo Application Constitution
+# Constitution for "Hackathon II: Evolution of Todo" Project
 
 ## Core Principles
 
-### I. Specification-Driven Development (SPEC-DRIVEN)
-Every feature begins with a comprehensive, validated specification document before any implementation work. Requirements must be testable, measurable, and clearly defined before implementation. This principle ensures architectural coherence and reduces rework.
+### I. Spec-Driven Development (RIGOR, TRACEABILITY, QUALITY)
+All features must begin with comprehensive, validated specifications before implementation. No code shall be written without a corresponding spec that has passed validation. This ensures traceability from requirements to implementation and maintains quality standards throughout the project lifecycle.
 
-### II. Cloud-Native First
-All architecture decisions must prioritize cloud-native patterns including containerization, microservices, and event-driven architectures. Systems shall be designed for scalability, resilience, and observability from the outset.
+### II. No Manual Coding (AI-ASSISTANCE, EFFICIENCY, CONSISTENCY)
+Manual coding is strictly prohibited. All implementation must be assisted by AI tools like Claude Code. This ensures consistency, leverages AI capabilities, and maintains focus on system architecture rather than syntax details.
 
-### III. Test-First (NON-NEGOTIABLE)
-Test-driven development is mandatory: Tests written → User acceptance criteria validated → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced. All components must have comprehensive unit, integration, and end-to-end test coverage.
+### III. Reusable Intelligence (AGENTS, SUBAGENTS, SCALABILITY)
+Development of reusable agents and subagents is mandatory. All common functionality should be encapsulated in reusable components that can be applied across different phases and features of the project.
 
-### IV. Security-By-Design
-Security controls must be implemented from the ground up, including secure authentication (JWT), authorization, data protection, and privacy considerations. Zero-trust principles guide all architectural decisions.
+### IV. Traceability (SPEC-TO-CODE, PROMPT-HISTORY, AUDITABILITY)
+Complete traceability must be maintained from specifications to code implementation. All prompts and interactions with AI tools must be logged for auditability and reproducibility.
 
-### V. Modularity & Reusability
-Components must be modular, well-defined, and reusable. APIs shall follow consistent patterns and provide clear contracts. Services must be independently deployable and maintainable.
+### V. Extensibility (MODULAR, FUTURE-PROOF, ADAPTABLE)
+All components must be designed with extensibility in mind. The architecture should accommodate future enhancements and evolution from simple console app to cloud-native AI systems.
 
-### VI. Observability & Monitoring
-All systems must implement structured logging, metrics collection, and distributed tracing. Health checks, alerting mechanisms, and monitoring dashboards are mandatory for production readiness.
+### VI. Phase-Based Evolution (SEQUENTIAL, ITERATIVE, PROGRESSIVE)
+The project must evolve through the five defined phases in sequence: Console App → Full-Stack Web → AI Chatbot → Kubernetes Deployment → Advanced Cloud. Each phase builds upon the previous one.
+
+### VII. Monorepo Management (SINGLE-REPO, COORDINATION, SIMPLICITY)
+All code for all phases must reside in a single monorepo managed by Spec-Kit Plus. This ensures coordinated development and simplified dependency management.
+
+### VIII. Bonus Optimization (REUSABLE-AGENTS, CLOUD-BLUEPRINTS, INNOVATION)
+Maximize bonus points through creation of reusable agents, cloud-native blueprints, multi-language support, and voice commands as specified in the hackathon requirements.
 
 ## Additional Constraints
 
-### Technology Stack Requirements
-- Backend: Python (FastAPI) with SQLModel for ORM
-- Frontend: Next.js 14+ with React Server Components
-- Database: Neon PostgreSQL with connection pooling
-- Authentication: Better Auth with JWT
-- AI Integration: OpenAI Agents SDK with MCP protocols
-- Containerization: Docker with orchestrated deployments
-- Infrastructure: Kubernetes (Minikube/DOKS) with Helm charts
-- Event Streaming: Apache Kafka for asynchronous processing
-- Service Mesh: Dapr for distributed application runtime
+### Technology Stack Evolution Requirements
+- **Phase I:** Python 3.13+, UV, Claude Code, Spec-Kit Plus (Console App)
+- **Phase II:** Next.js 16+, FastAPI, SQLModel, Neon Serverless PostgreSQL, Better Auth (Web App)
+- **Phase III:** OpenAI ChatKit, Agents SDK, Official MCP SDK, SQLModel, Neon DB (AI Chatbot)
+- **Phase IV:** Docker, Minikube, Helm, kubectl-ai, kagent (Kubernetes)
+- **Phase V:** Kafka, Dapr, DigitalOcean Kubernetes, Redpanda Cloud (Advanced Cloud)
 
 ### Performance Standards
-- API response times under 200ms for 95th percentile
-- Frontend page load times under 3 seconds
-- Database queries optimized with proper indexing
-- Horizontal scaling capabilities for all services
-- Efficient caching strategies implemented
+- Console app must handle basic CRUD operations efficiently
+- Web app must support multi-user functionality with proper authentication
+- AI chatbot must respond to natural language commands accurately
+- Kubernetes deployment must be scalable and resilient
+- Advanced features must include event-driven architecture with Kafka and Dapr
 
-### Internationalization & Accessibility
-- Multi-language support (initially English and Urdu)
-- WCAG 2.1 AA compliance for accessibility
-- Voice command interfaces where applicable
-- Responsive design for all device sizes
+### Integration Requirements
+- All phases must integrate seamlessly in the monorepo
+- Authentication must be consistent across web and AI interfaces
+- Data models must be compatible across all phases
+- API contracts must be maintained for backward compatibility where applicable
 
 ## Development Workflow
 
-### Phase-Based Implementation
-Implementation follows strict phases: In-Memory Console → Full-Stack Web App → AI Integration → Containerized Deployment → Cloud-Native Event Processing. Each phase must be complete and tested before proceeding.
+### Phase-Based Implementation (SPEC-KIT PLUS)
+The project will strictly follow the Spec-Kit Plus workflow: Constitution, Specification, Clarification, Planning, Task Generation, and Implementation. Each phase must be completed and validated before proceeding to the next.
 
 ### Quality Gates
-- All code must pass static analysis and linting
-- Minimum 85% test coverage required
-- Security scanning must pass
-- Performance benchmarks met
-- Documentation complete
-- Architecture compliance verified
+- All specifications must pass validation before implementation begins
+- Code must be generated through AI assistance (no manual coding)
+- Each phase must be demonstrated before advancing to the next
+- All required functionality must be tested and verified
 
 ### Continuous Integration
-- Automated build and test pipelines
-- Code quality and security scanning
-- Automated deployment to development environments
-- Pull request validation with required reviews
+- Automated build and test pipelines for each phase
+- Prompt history records (PHRs) for all AI interactions
+- Regular validation of spec-to-code traceability
+- Consistent application of constitutional principles
 
 ## Governance
 
-The constitution supersedes all other development practices. All architectural decisions must align with constitutional principles. Changes to the constitution require explicit documentation and approval. All contributions must verify constitutional compliance during review processes.
+This constitution serves as the foundational document for the "Hackathon II: Evolution of Todo" project by Panaversity, superseding all other development practices. All feature development, architectural decisions, and implementation approaches must align with these constitutional principles. Any proposed changes to this constitution require explicit documentation, review, and approval. All contributions to the project must verify constitutional compliance during the review process.
 
-**Version**: 1.0.0 | **Ratified**: 2025-12-16 | **Last Amended**: 2025-12-16
+The success of this project is measured not only by completing all five phases but by achieving the maximum possible score of 1600 points (1000 base + 600 bonus) and earning an invitation to join the Panaversity core team.
+
+**Version**: 3.0.0 | **Ratified**: 2026-01-12 | **Last Amended**: 2026-01-12

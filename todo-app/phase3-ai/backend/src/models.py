@@ -1,119 +1,145 @@
 """
-Database models for Phase III with AI integration
-Extending the models with AI-specific components
+SQLAlchemy ORM models for Phase III Todo AI Chatbot.
+Defines Task, Conversation, and Message models per data-model.md.
 """
 
-from sqlmodel import SQLModel, Field, Relationship
-from datetime import datetime
-from typing import Optional, TYPE_CHECKING
-from enum import Enum
+from sqlalchemy import Column, String, Boolean, DateTime, ARRAY, Text, ForeignKey, CheckConstraint, func
+from sqlalchemy.dialects.postgresql import UUID as PostgresUUID
+from sqlalchemy.types import TypeDecorator, CHAR
 import uuid
+from sqlalchemy.orm import relationship
+from datetime import datetime
+from enum import Enum
 
-if TYPE_CHECKING:
-    from .models import Todo
+from database import Base
 
-# Re-define enums and base models to avoid import issues
+
+class GUID(TypeDecorator):
+    """Platform-independent GUID type.
+
+    Uses PostgreSQL's UUID type, otherwise uses CHAR(32), storing as stringified hex values.
+    """
+    impl = CHAR
+    cache_ok = True
+
+    def load_dialect_impl(self, dialect):
+        if dialect.name == 'postgresql':
+            return dialect.type_descriptor(PostgresUUID())
+        else:
+            return dialect.type_descriptor(CHAR(32))
+
+    def process_bind_param(self, value, dialect):
+        if value is None:
+            return value
+        elif dialect.name == 'postgresql':
+            return str(value)
+        else:
+            if not isinstance(value, uuid.UUID):
+                return "%.32x" % uuid.UUID(value).int
+            else:
+                # hexstring
+                return "%.32x" % value.int
+
+    def process_result_value(self, value, dialect):
+        if value is None:
+            return value
+        else:
+            if not isinstance(value, uuid.UUID):
+                value = uuid.UUID(value)
+            return value
+
+
 class TodoStatus(str, Enum):
+    """Enumeration for todo statuses."""
     PENDING = "pending"
     IN_PROGRESS = "in-progress"
     COMPLETED = "completed"
 
 
 class TodoPriority(str, Enum):
+    """Enumeration for todo priorities."""
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"
-    URGENT = "urgent"
 
 
-class User(SQLModel, table=True):
-    """
-    User model representing application users
-    """
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    email: str = Field(unique=True, nullable=False, max_length=255)
-    name: str = Field(nullable=False, max_length=255)
-    password_hash: str = Field(nullable=False, max_length=255)
-    role: str = Field(default="user", max_length=50)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
-    last_login_at: Optional[datetime] = Field(default=None)
-    
-    # Relationship to todos
-    todos: list["Todo"] = Relationship(back_populates="user")
-    # Relationship to AI interactions
-    ai_interactions: list["AIInteraction"] = Relationship(back_populates="user")
-    ai_suggestions: list["AITodoSuggestion"] = Relationship(back_populates="user")
+class User(Base):
+    """User model representing a registered user."""
+
+    __tablename__ = "users"
+
+    id = Column(GUID, primary_key=True, default=uuid.uuid4)
+    email = Column(String(255), unique=True, nullable=False, index=True)
+    name = Column(String(255), nullable=True)
+    password_hash = Column(String(255), nullable=True)  # Optional if using external auth
+    is_active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), index=True)
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), onupdate=func.now())
+    last_login_at = Column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint("LENGTH(TRIM(email)) > 0", name="chk_users_email_not_empty"),
+        CheckConstraint("email LIKE '%@%'", name="chk_users_email_format"),
+    )
 
 
-class TodoTagLink(SQLModel, table=True):
-    """
-    Junction table for many-to-many relationship between Todo and tags
-    """
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    todo_id: uuid.UUID = Field(foreign_key="todo.id", nullable=False)
-    tag_name: str = Field(nullable=False, max_length=50)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+class Task(Base):
+    """Task model representing a user's todo item."""
+
+    __tablename__ = "tasks"
+
+    id = Column(GUID, primary_key=True, default=uuid.uuid4)
+    user_id = Column(GUID, nullable=False, index=True)
+    title = Column(String(200), nullable=False)
+    description = Column(Text, nullable=True)
+    completed = Column(Boolean, nullable=False, default=False, index=True)
+    priority = Column(String(10), nullable=True, index=True)
+    due_date = Column(DateTime(timezone=True), nullable=True, index=True)
+    tags = Column(String, nullable=True, default="[]")  # Store as JSON string for SQLite compatibility
+    created_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), index=True)
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), onupdate=func.now())
+
+    __table_args__ = (
+        CheckConstraint("LENGTH(TRIM(title)) > 0", name="chk_tasks_title_not_empty"),
+        CheckConstraint("priority IS NULL OR priority IN ('low', 'medium', 'high')", name="chk_tasks_priority_valid"),
+    )
 
 
-class Todo(SQLModel, table=True):
-    """
-    Todo model representing individual todo items
-    """
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    title: str = Field(nullable=False, max_length=255)
-    description: Optional[str] = Field(default=None)
-    status: TodoStatus = Field(default=TodoStatus.PENDING)
-    priority: TodoPriority = Field(default=TodoPriority.MEDIUM)
-    due_date: Optional[datetime] = Field(default=None)
-    completed_at: Optional[datetime] = Field(default=None)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
-    user_id: uuid.UUID = Field(foreign_key="user.id", nullable=False)
-    # metadata field to store additional properties as JSON
-    metadata: Optional[dict] = Field(default=None, sa_column_kwargs={"server_default": "'{}'"})
+class Conversation(Base):
+    """Conversation model representing a chat thread."""
 
-    # Relationship to user
-    user: User = Relationship(back_populates="todos")
-    
-    # Relationship to tags (using the junction table)
-    tags: list[TodoTagLink] = Relationship(back_populates="todo")
-    # Relationship to AI suggestions
-    ai_suggestions: list["AITodoSuggestion"] = Relationship(back_populates="todo")
+    __tablename__ = "conversations"
+
+    id = Column(GUID, primary_key=True, default=uuid.uuid4)
+    user_id = Column(GUID, nullable=False, index=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), index=True)
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), onupdate=func.now(), index=True)
+
+    messages = relationship("Message", back_populates="conversation", cascade="all, delete-orphan", order_by="Message.created_at")
 
 
-# AI-specific models
-class AIInteraction(SQLModel, table=True):
-    """
-    Model to track AI interactions for analytics and improvement
-    """
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    user_id: uuid.UUID = Field(foreign_key="user.id", nullable=False)
-    interaction_type: str = Field(max_length=50, nullable=False)  # "voice", "text", "command", etc.
-    input_text: str = Field(nullable=False)  # The original input
-    processed_command: Optional[str] = Field(default=None)  # JSON string of processed command
-    response: Optional[str] = Field(default=None)  # The response generated
-    confidence: Optional[float] = Field(default=None)  # Confidence score of the AI
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    
-    # Relationship to user
-    user: User = Relationship(back_populates="ai_interactions")
+class Message(Base):
+    """Message model representing individual messages."""
+
+    __tablename__ = "messages"
+
+    id = Column(GUID, primary_key=True, default=uuid.uuid4)
+    conversation_id = Column(GUID, ForeignKey("conversations.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(GUID, nullable=False, index=True)
+    role = Column(String(20), nullable=False)
+    content = Column(Text, nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=func.now(), index=True)
+
+    conversation = relationship("Conversation", back_populates="messages")
+
+    __table_args__ = (
+        CheckConstraint("role IN ('user', 'assistant')", name="chk_messages_role_valid"),
+        CheckConstraint("LENGTH(TRIM(content)) > 0", name="chk_messages_content_not_empty"),
+    )
 
 
-class AITodoSuggestion(SQLModel, table=True):
-    """
-    Model to track AI-generated suggestions for todos
-    """
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    todo_id: Optional[uuid.UUID] = Field(foreign_key="todo.id", default=None)  # Optional - could be for new todo
-    user_id: uuid.UUID = Field(foreign_key="user.id", nullable=False)
-    suggestion_type: str = Field(max_length=50, nullable=False)  # "priority", "time", "category", etc.
-    suggested_value: str = Field(nullable=False)
-    confidence: float = Field(nullable=False)
-    rationale: Optional[str] = Field(default=None)
-    applied: bool = Field(default=False)  # Whether the user applied this suggestion
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    
-    # Relationships
-    user: User = Relationship(back_populates="ai_suggestions")
-    todo: Optional[Todo] = Relationship(back_populates="ai_suggestions")
+# Alias for Message class to match expected import
+ChatMessage = Message
+
+# Alias for Task class to match expected import
+Todo = Task

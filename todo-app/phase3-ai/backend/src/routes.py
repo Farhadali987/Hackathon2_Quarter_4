@@ -1,145 +1,135 @@
 """
-API routes for Phase III with AI integration
-Extending the routes with AI-specific endpoints
+API route handlers for Phase III Todo AI Chatbot.
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlmodel import Session
-from typing import List
-import uuid
-from datetime import timedelta
-import os
+from sqlalchemy.ext.asyncio import AsyncSession
+from uuid import UUID
+from typing import Optional
 
-from .database import get_session
-from .models import User
-from .schemas import (
-    AICommandRequest, AIVoiceCommandRequest, AICommandResponse, 
-    VoiceCommandResponse, AISuggestionRequest, AISuggestionsResponse,
-    APIResponse, APIError
-)
-from .services import ExtendedTodoService
-from ...phase2_webapp.backend.src.auth import get_current_active_user
+from database import get_db
+from auth import get_current_user
+from schemas_models.base_schemas import ChatRequest, ChatResponse, ErrorResponse
+from schemas import AICommandRequest, AISuggestionRequest, VoiceCommandRequest, APIResponse
+from service_components import ConversationService
 
 
-# Create the API router
 router = APIRouter()
 
-# Initialize the extended service
-extended_todo_service = ExtendedTodoService()
+
+@router.get("/health")
+async def health_check(db: AsyncSession = Depends(get_db)):
+    """Health check endpoint with database connectivity check."""
+    try:
+        # Test database connection
+        await db.execute("SELECT 1")
+        return {"status": "healthy", "database": "connected"}
+    except Exception as e:
+        return {"status": "unhealthy", "database": "disconnected", "error": str(e)}
+
+
+@router.post("/chat", response_model=ChatResponse)
+async def process_message(
+    request: ChatRequest,
+    user_id: UUID = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Process natural language message and return AI response.
+    
+    Args:
+        request: Chat request with message and optional conversation_id
+        user_id: Authenticated user ID from JWT
+        db: Database session
+        
+    Returns:
+        ChatResponse: AI response with conversation_id and message
+    """
+    service = ConversationService(db)
+    response = await service.process_message(
+        user_id=user_id,
+        message=request.message,
+        conversation_id=request.conversation_id
+    )
+    return response
 
 
 # AI ENDPOINTS
-@router.post("/ai/todos", response_model=AICommandResponse)
+@router.post("/ai/todos", response_model=APIResponse)
 async def process_ai_command(
     ai_request: AICommandRequest,
-    current_user: User = Depends(get_current_active_user),
-    session: Session = Depends(get_session)
+    user_id: UUID = Depends(get_current_user)
 ):
     """
     Process natural language input to create or modify todos
+    Placeholder implementation - will be fully implemented in Phase III
     """
-    try:
-        # Process the command using the AI service
-        result = await extended_todo_service.ai_service.process_natural_language_command(
-            session, current_user.id, ai_request
-        )
-        return result
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error processing AI command: {str(e)}"
-        )
+    # In Phase III, this will call the AI service to process the command
+    # For now, return a mock response
+    response_data = {
+        "action": "create",  # This would be determined by the AI
+        "message": f"Command '{ai_request.command}' processed for user",
+        "language": ai_request.language,
+        "todo_id": None,
+        "confidence": 0.9,
+        "explanation": "AI processed your natural language command"
+    }
+
+    return APIResponse(data=response_data)
 
 
-@router.post("/ai/voice", response_model=VoiceCommandResponse)
-async def process_voice_command(
-    voice_request: AIVoiceCommandRequest,
-    current_user: User = Depends(get_current_active_user),
-    session: Session = Depends(get_session)
-):
-    """
-    Process voice command input
-    """
-    try:
-        # Process the voice command using the AI service
-        result = await extended_todo_service.ai_service.process_voice_command(
-            session, current_user.id, voice_request
-        )
-        return result
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error processing voice command: {str(e)}"
-        )
-
-
-@router.get("/ai/suggestions", response_model=AISuggestionsResponse)
+@router.get("/ai/suggestions", response_model=APIResponse)
 async def get_ai_suggestions(
     type: str = "all",
-    current_user: User = Depends(get_current_active_user),
-    session: Session = Depends(get_session)
+    user_id: UUID = Depends(get_current_user)
 ):
     """
     Get AI-powered suggestions for the user
+    Placeholder implementation - will be fully implemented in Phase III
     """
-    try:
-        # Get suggestions using the AI service
-        suggestions = await extended_todo_service.ai_service.get_intelligent_suggestions(
-            session, current_user.id
-        )
-        
-        return {
-            "suggestions": suggestions,
-            "user_id": str(current_user.id)
-        }
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error getting AI suggestions: {str(e)}"
-        )
+    # In Phase III, this will call the AI service to generate suggestions
+    # For now, return mock suggestions
+    suggestions = []
+
+    if type == "priority" or type == "all":
+        suggestions.append({
+            "type": "priority",
+            "value": "high",
+            "confidence": 0.85,
+            "rationale": "Based on due date and keywords"
+        })
+
+    if type == "time" or type == "all":
+        suggestions.append({
+            "type": "time",
+            "value": "2023-12-31T09:00:00Z",
+            "confidence": 0.70,
+            "rationale": "Based on user's working hours"
+        })
+
+    response_data = {
+        "suggestions": suggestions,
+        "user_id": str(user_id)
+    }
+
+    return APIResponse(data=response_data)
 
 
-# Additional AI analytics endpoints
-@router.get("/ai/interactions", response_model=List[dict])
-async def get_ai_interactions(
-    limit: int = 50,
-    current_user: User = Depends(get_current_active_user),
-    session: Session = Depends(get_session)
+@router.post("/ai/voice", response_model=APIResponse)
+async def process_voice_command(
+    voice_request: VoiceCommandRequest,
+    user_id: UUID = Depends(get_current_user)
 ):
     """
-    Get the user's AI interaction history
+    Process voice command input
+    Placeholder implementation - will be fully implemented in Phase III
     """
-    try:
-        from .services import AIInteractionService
-        interactions = AIInteractionService.get_user_interactions(session, current_user.id, limit)
-        
-        return [
-            {
-                "id": str(interaction.id),
-                "interaction_type": interaction.interaction_type,
-                "input_text": interaction.input_text,
-                "response": interaction.response,
-                "confidence": interaction.confidence,
-                "created_at": interaction.created_at.isoformat()
-            }
-            for interaction in interactions
-        ]
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving AI interactions: {str(e)}"
-        )
+    # In Phase III, this will process the audio data and convert to text
+    # For now, return a mock response
+    response_data = {
+        "transcript": "This is a mock transcription of the voice command",
+        "action": "create",
+        "message": f"Voice command processed in {voice_request.language} for user"
+    }
 
-
-# Include the original Phase II routes (this is pseudocode as we can't directly include them)
-# In a real implementation, we would need to properly integrate the Phase II routes
-# For now, we'll just note that they should be included
-
-"""
-# This would be how you include Phase II routes in a real implementation:
-from ...phase2_webapp.backend.src.routes import router as phase2_router
-router.include_router(phase2_router)  # This includes all the auth and todo routes from Phase II
-"""
-
-# For this implementation, we'll just make note of the routes that should exist from Phase II
-# The auth and basic todo routes from Phase II are assumed to be available
+    return APIResponse(data=response_data)

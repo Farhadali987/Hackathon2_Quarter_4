@@ -23,11 +23,11 @@ class UserService:
         Create a new user
         """
         from .auth import get_password_hash
-        
+
         hashed_password = get_password_hash(user_create.password)
         user = User(
             email=user_create.email,
-            name=user_create.name,
+            name=user_create.name or user_create.email.split("@")[0],
             password_hash=hashed_password
         )
         session.add(user)
@@ -298,5 +298,176 @@ class TodoService:
                 )
             )
         ).limit(limit)
-        
+
+        return session.exec(statement).all()
+
+
+class ProjectService:
+    """
+    Service class for project-related operations
+    """
+
+    @staticmethod
+    def create_project(session: Session, project_create: 'ProjectCreate', owner_id: UUID) -> 'Project':
+        """
+        Create a new project for a user
+        """
+        from .models import Project
+
+        project = Project(
+            name=project_create.name,
+            description=project_create.description,
+            status=project_create.status,
+            start_date=project_create.start_date,
+            end_date=project_create.end_date,
+            owner_id=owner_id
+        )
+
+        session.add(project)
+        session.commit()
+        session.refresh(project)
+        return project
+
+    @staticmethod
+    def get_project(session: Session, project_id: UUID, user_id: UUID) -> Optional['Project']:
+        """
+        Get a specific project for a user
+        """
+        from .models import Project
+
+        return session.exec(
+            select(Project).where(
+                and_(Project.id == project_id, Project.owner_id == user_id)
+            )
+        ).first()
+
+    @staticmethod
+    def list_projects(
+        session: Session,
+        user_id: UUID,
+        status: Optional[str] = None,
+        search: Optional[str] = None,
+        sort: Optional[str] = None,
+        page: int = 1,
+        limit: int = 10
+    ) -> List['Project']:
+        """
+        List projects for a user with optional filters
+        """
+        from .models import Project
+
+        statement = select(Project).where(Project.owner_id == user_id)
+
+        # Apply filters
+        if status:
+            statement = statement.where(Project.status == status)
+        if search:
+            search_lower = f"%{search.lower()}%"
+            statement = statement.where(
+                or_(
+                    Project.name.ilike(search_lower),
+                    Project.description.ilike(search_lower)
+                )
+            )
+
+        # Apply sorting
+        if sort:
+            sort_parts = sort.split(':')
+            sort_field = sort_parts[0]
+            sort_direction = sort_parts[1] if len(sort_parts) > 1 else 'asc'
+
+            if sort_field == 'created_at':
+                statement = statement.order_by(
+                    Project.created_at.desc() if sort_direction == 'desc' else Project.created_at.asc()
+                )
+            elif sort_field == 'updated_at':
+                statement = statement.order_by(
+                    Project.updated_at.desc() if sort_direction == 'desc' else Project.updated_at.asc()
+                )
+            elif sort_field == 'name':
+                statement = statement.order_by(
+                    Project.name.desc() if sort_direction == 'desc' else Project.name.asc()
+                )
+        else:
+            # Default sorting by creation date, newest first
+            statement = statement.order_by(Project.created_at.desc())
+
+        # Apply pagination
+        offset = (page - 1) * limit
+        statement = statement.offset(offset).limit(limit)
+
+        return session.exec(statement).all()
+
+    @staticmethod
+    def update_project(session: Session, project_id: UUID, user_id: UUID, project_update: 'ProjectUpdate') -> Optional['Project']:
+        """
+        Update an existing project
+        """
+        from .models import Project
+
+        project = session.exec(
+            select(Project).where(
+                and_(Project.id == project_id, Project.owner_id == user_id)
+            )
+        ).first()
+
+        if not project:
+            return None
+
+        # Update fields if provided
+        if project_update.name is not None:
+            project.name = project_update.name
+        if project_update.description is not None:
+            project.description = project_update.description
+        if project_update.status is not None:
+            project.status = project_update.status
+        if project_update.start_date is not None:
+            project.start_date = project_update.start_date
+        if project_update.end_date is not None:
+            project.end_date = project_update.end_date
+
+        project.updated_at = datetime.utcnow()
+        session.add(project)
+        session.commit()
+        session.refresh(project)
+        return project
+
+    @staticmethod
+    def delete_project(session: Session, project_id: UUID, user_id: UUID) -> bool:
+        """
+        Delete a project
+        """
+        from .models import Project
+
+        project = session.exec(
+            select(Project).where(
+                and_(Project.id == project_id, Project.owner_id == user_id)
+            )
+        ).first()
+
+        if not project:
+            return False
+
+        session.delete(project)
+        session.commit()
+        return True
+
+    @staticmethod
+    def search_projects(session: Session, user_id: UUID, query: str, limit: int = 20) -> List['Project']:
+        """
+        Search projects for a user by keyword
+        """
+        from .models import Project
+
+        search_lower = f"%{query.lower()}%"
+        statement = select(Project).where(
+            and_(
+                Project.owner_id == user_id,
+                or_(
+                    Project.name.ilike(search_lower),
+                    Project.description.ilike(search_lower)
+                )
+            )
+        ).limit(limit)
+
         return session.exec(statement).all()

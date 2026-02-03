@@ -1,64 +1,45 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "todo-app.fullname" . }}-backend
+  name: {{ include "todo-app.backend.fullname" . }}
   labels:
-    {{- include "todo-app.labels" . | nindent 4 }}
-    app: todo-backend
+    {{- include "todo-app.backend.labels" . | nindent 4 }}
 spec:
-  {{- if not .Values.autoscaling.enabled }}
-  replicas: {{ .Values.replicaCount.backend }}
+  {{- if not .Values.backend.autoscaling.enabled }}
+  replicas: {{ .Values.backend.replicaCount }}
   {{- end }}
   selector:
     matchLabels:
-      {{- include "todo-app.selectorLabels" . | nindent 6 }}
-      app: todo-backend
+      {{- include "todo-app.backend.selectorLabels" . | nindent 6 }}
   template:
     metadata:
-      {{- with .Values.podAnnotations }}
+      {{- with .Values.backend.podAnnotations }}
       annotations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       labels:
-        {{- include "todo-app.selectorLabels" . | nindent 8 }}
-        app: todo-backend
+        {{- include "todo-app.backend.selectorLabels" . | nindent 8 }}
+        {{- with .Values.backend.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
     spec:
-      {{- with .Values.imagePullSecrets }}
+      {{- with .Values.backend.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      serviceAccountName: {{ include "todo-app.serviceAccountName" . }}
+      serviceAccountName: {{ include "todo-app.backend.serviceAccountName" . }}
       securityContext:
-        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+        {{- toYaml .Values.backend.podSecurityContext | nindent 8 }}
       containers:
-        - name: {{ .Chart.Name }}-backend
+        - name: {{ .Chart.Name }}
           securityContext:
-            {{- toYaml .Values.securityContext | nindent 12 }}
-          image: "{{ .Values.image.backend.repository }}:{{ .Values.image.backend.tag | default .Chart.AppVersion }}"
-          imagePullPolicy: {{ .Values.image.backend.pullPolicy }}
+            {{- toYaml .Values.backend.securityContext | nindent 12 }}
+          image: "{{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.backend.image.pullPolicy }}
           ports:
             - name: http
               containerPort: 8000
               protocol: TCP
-          env:
-            - name: DATABASE_URL
-              value: {{ .Values.todoApp.config.databaseUrl | quote }}
-            - name: REDIS_URL
-              value: {{ .Values.todoApp.config.redisUrl | quote }}
-            - name: SECRET_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: {{ include "todo-app.fullname" . }}-secrets
-                  key: secret-key
-            - name: ALGORITHM
-              value: {{ .Values.todoApp.config.algorithm | quote }}
-            - name: ACCESS_TOKEN_EXPIRE_MINUTES
-              value: {{ .Values.todoApp.config.accessTokenExpireMinutes | quote }}
-            - name: OPENAI_API_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: {{ include "todo-app.fullname" . }}-secrets
-                  key: openai-api-key
           livenessProbe:
             httpGet:
               path: /health
@@ -68,16 +49,34 @@ spec:
               path: /ready
               port: http
           resources:
-            {{- toYaml .Values.resources.backend | nindent 12 }}
-      {{- with .Values.nodeSelector }}
+            {{- toYaml .Values.backend.resources | nindent 12 }}
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "todo-app.fullname" . }}-db-secret
+                  key: database-url
+            - name: REDIS_URL
+              value: {{ printf "redis://%s:6379" (include "todo-app.redis.fullname" .) }}
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "todo-app.fullname" . }}-app-secret
+                  key: secret-key
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "todo-app.fullname" . }}-app-secret
+                  key: openai-api-key
+      {{- with .Values.backend.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with .Values.affinity }}
+      {{- with .Values.backend.affinity }}
       affinity:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with .Values.tolerations }}
+      {{- with .Values.backend.tolerations }}
       tolerations:
         {{- toYaml . | nindent 8 }}
       {{- end }}

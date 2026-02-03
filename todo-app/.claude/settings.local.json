@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dir:*)",
+      "Bash(curl -s http://localhost:8001/docs)",
+      "Bash(netstat:*)",
+      "Bash(findstr :3000)",
+      "Bash(findstr:*)"
+    ]
+  }
+}
