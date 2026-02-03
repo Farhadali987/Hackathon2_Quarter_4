@@ -1,0 +1,15 @@
+apiVersion: v2
+name: todo-app
+description: Cloud-Native Event-Driven Todo Application with Dapr
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - todo
+  - event-driven
+  - dapr
+  - kubernetes
+  - microservices
+maintainers:
+  - name: Todo Team
+    email: team@todo-app.com

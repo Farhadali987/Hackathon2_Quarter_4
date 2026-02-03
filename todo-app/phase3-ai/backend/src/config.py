@@ -1,35 +1,49 @@
 """
-Configuration settings for the Todo Application Phase III backend
-Uses environment variables for configuration
+Configuration management for Phase III Todo AI Chatbot backend.
+Loads environment variables and validates settings.
 """
 
-import os
+from pydantic_settings import BaseSettings
 from typing import Optional
+import os
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
+
+class Settings(BaseSettings):
+    """Application settings loaded from environment variables."""
+
+    # Database Configuration
+    database_url: str
+    database_pool_size: int = 10
+    database_max_overflow: int = 20
+
+    # OpenAI Configuration
+    openai_api_key: str
+    openai_model: str = "gpt-4-turbo-preview"
+    openai_max_tokens: int = 4000
+
+    # Better Auth Configuration
+    better_auth_secret: str
+    better_auth_issuer: str
+    better_auth_audience: str
+
+    # Application Configuration
+    app_env: str = "development"
+    log_level: str = "DEBUG"
+    cors_origins: str = "http://localhost:3000,http://localhost:3001,http://localhost:3002,http://localhost:3003,http://127.0.0.1:3000,http://127.0.0.1:3001,http://127.0.0.1:3002,http://127.0.0.1:3003"
+
+    # MCP Server Configuration
+    mcp_server_url: str = "http://localhost:8001"
+
+    class Config:
+        env_file = ".env"
+        case_sensitive = False
 
 
-class Settings:
-    """
-    Application settings loaded from environment variables
-    """
-    app_name: str = os.getenv("APP_NAME", "Todo Application API - Phase III")
-    database_url: str = os.getenv("DATABASE_URL", "postgresql://user:password@localhost/todo_app_db")
-    secret_key: str = os.getenv("SECRET_KEY", "09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7")
-    algorithm: str = os.getenv("ALGORITHM", "HS256")
-    access_token_expire_minutes: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
-    
-    # Redis settings for caching (optional)
-    redis_url: Optional[str] = os.getenv("REDIS_URL", None)
-    
-    # AI service settings
-    openai_api_key: str = os.getenv("OPENAI_API_KEY", "your-openai-api-key-here")
-    
-    # Frontend URL for CORS (in production, set this appropriately)
-    frontend_url: str = os.getenv("FRONTEND_URL", "http://localhost:3000")
-    
-    # AI Configuration
-    ai_model: str = os.getenv("AI_MODEL", "gpt-3.5-turbo")  # Default AI model
-    ai_temperature: float = float(os.getenv("AI_TEMPERATURE", "0.3"))  # Creativity setting
-    max_context_length: int = int(os.getenv("MAX_CONTEXT_LENGTH", "4096"))  # Max tokens for context
-
-
+# Global settings instance
+print("Loading settings...")
+print(f"DATABASE_URL environment variable: {os.getenv('DATABASE_URL')}")
 settings = Settings()
+print(f"Settings loaded. Database URL: {settings.database_url}")

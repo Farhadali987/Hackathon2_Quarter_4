@@ -1,41 +1,50 @@
-# Dockerfile for the Todo Application Frontend
-# Uses Node 18 Alpine image
+# Use the official Node.js image as the base image
 FROM node:18-alpine AS builder
 
-# Set working directory
+# Set the working directory
 WORKDIR /app
 
-# Copy package.json and install dependencies
-COPY todo-app/phase2-webapp/frontend/package.json /app/
-COPY todo-app/phase2-webapp/frontend/package-lock.json /app/
-RUN npm ci --only=production
+# Copy package.json and package-lock.json (if available)
+COPY frontend/package*.json ./
+
+# Install dependencies
+RUN npm ci
 
 # Copy the rest of the application code
-COPY todo-app/phase2-webapp/frontend/ /app/
+COPY frontend/ .
 
 # Build the Next.js application
 RUN npm run build
 
 # Production stage
-FROM node:18-alpine
+FROM node:18-alpine AS runner
 
-# Set working directory
+# Install dumb-init to handle signals properly
+RUN apk add --no-cache dumb-init
+
+# Set the working directory
 WORKDIR /app
 
-# Copy package.json and install only production dependencies
-COPY todo-app/phase2-webapp/frontend/package.json /app/
-COPY todo-app/phase2-webapp/frontend/package-lock.json /app/
+# Copy package.json and install production dependencies only
+COPY frontend/package*.json ./
 RUN npm ci --only=production
 
-# Copy the built Next.js app from the builder stage
+# Copy the built application from the builder stage
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
+COPY --from=builder /app/package*.json ./
 COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/package.json ./package.json
 
-# Expose port
+# Create a non-root user
+RUN addgroup -g 1001 -S nodejs
+RUN adduser -S nextjs -u 1001
+USER nextjs
+
+# Expose the port the app runs on
 EXPOSE 3000
 
+# Add dumb-init as the entrypoint
+ENTRYPOINT ["dumb-init"]
+
 # Start the Next.js application
-ENV NODE_ENV=production
 CMD ["npm", "start"]

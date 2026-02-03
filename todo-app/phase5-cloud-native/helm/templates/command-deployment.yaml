@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "todo-app.fullname" . }}-command
+  labels:
+    {{- include "todo-app.labels" . | nindent 4 }}
+    app.kubernetes.io/component: command-service
+spec:
+  replicas: {{ .Values.replicaCount.commandService }}
+  selector:
+    matchLabels:
+      {{- include "todo-app.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: command-service
+  template:
+    metadata:
+      annotations:
+        # Dapr annotations
+        dapr.io/enabled: "true"
+        dapr.io/app-id: "command-service"
+        dapr.io/app-port: "{{ .Values.service.commandService.port }}"
+        dapr.io/log-level: "{{ .Values.dapr.logLevel }}"
+        dapr.io/enable-metrics: "{{ .Values.dapr.enableMetrics }}"
+        dapr.io/metrics-port: "{{ .Values.dapr.metricsPort }}"
+        dapr.io/config: "dapr-config"
+      labels:
+        {{- include "todo-app.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: command-service
+    spec:
+      containers:
+      - name: command-service
+        image: "{{ .Values.image.registry }}/{{ .Values.image.repository }}/command-service:{{ .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        ports:
+        - name: http
+          containerPort: {{ .Values.service.commandService.port }}
+          protocol: TCP
+        env:
+        - name: DAPR_HTTP_PORT
+          value: "3500"
+        - name: ENVIRONMENT
+          value: {{ .Values.global.environment }}
+        - name: POSTGRES_HOST
+          value: {{ .Values.externalServices.postgres.host }}
+        - name: POSTGRES_PORT
+          value: "{{ .Values.externalServices.postgres.port }}"
+        - name: POSTGRES_DB
+          value: {{ .Values.externalServices.postgres.database }}
+        - name: POSTGRES_USER
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.secrets.postgres.usernameSecret }}
+              key: {{ .Values.secrets.postgres.usernameKey }}
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.secrets.postgres.passwordSecret }}
+              key: {{ .Values.secrets.postgres.passwordKey }}
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: {{ .Values.healthCheck.livenessProbe.initialDelaySeconds }}
+          periodSeconds: {{ .Values.healthCheck.livenessProbe.periodSeconds }}
+          timeoutSeconds: {{ .Values.healthCheck.livenessProbe.timeoutSeconds }}
+          failureThreshold: {{ .Values.healthCheck.livenessProbe.failureThreshold }}
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: {{ .Values.healthCheck.readinessProbe.initialDelaySeconds }}
+          periodSeconds: {{ .Values.healthCheck.readinessProbe.periodSeconds }}
+          timeoutSeconds: {{ .Values.healthCheck.readinessProbe.timeoutSeconds }}
+          failureThreshold: {{ .Values.healthCheck.readinessProbe.failureThreshold }}
+        resources:
+          {{- toYaml .Values.resources.commandService | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "todo-app.fullname" . }}-command
+  labels:
+    {{- include "todo-app.labels" . | nindent 4 }}
+    app.kubernetes.io/component: command-service
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+  - port: {{ .Values.service.commandService.port }}
+    targetPort: http
+    protocol: TCP
+    name: http
+  selector:
+    {{- include "todo-app.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: command-service

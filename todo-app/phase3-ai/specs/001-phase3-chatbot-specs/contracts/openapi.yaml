@@ -1,0 +1,446 @@
+# API Contracts: Phase III - Chatbot Interface for Todo App
+
+## Overview
+This document defines the API contracts for the chatbot interface, including endpoints, request/response schemas, and error handling.
+
+## OpenAPI Specification
+
+```yaml
+openapi: 3.0.3
+info:
+  title: Todo App Chat API
+  description: API for the chatbot interface of the Todo application
+  version: 1.0.0
+  contact:
+    name: Todo App Development Team
+    email: dev@todoapp.com
+
+servers:
+  - url: https://api.todoapp.com/v1
+    description: Production server
+  - url: https://staging-api.todoapp.com/v1
+    description: Staging server
+
+paths:
+  /api/{user_id}/chat:
+    post:
+      summary: Process natural language input from user
+      description: Processes natural language input from the user and returns an appropriate response with task operations
+      operationId: processChatMessage
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          description: The ID of the user
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: Successful response from the chatbot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      security:
+        - jwt_auth: []
+
+  /api/{user_id}/conversations:
+    get:
+      summary: Get user's conversations
+      description: Retrieves a list of conversation IDs for the specified user
+      operationId: getUserConversations
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          description: The ID of the user
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of conversations to return (default: 10, max: 50)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+        - name: offset
+          in: query
+          required: false
+          description: Number of conversations to skip (for pagination)
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: List of user's conversations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      security:
+        - jwt_auth: []
+
+  /api/{user_id}/conversation/{conversation_id}:
+    get:
+      summary: Get conversation history
+      description: Retrieves the full conversation history for a specific conversation ID
+      operationId: getConversationHistory
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          description: The ID of the user
+          schema:
+            type: string
+        - name: conversation_id
+          in: path
+          required: true
+          description: The ID of the conversation
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Conversation history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationHistoryResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      security:
+        - jwt_auth: []
+
+components:
+  schemas:
+    ChatRequest:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          description: The natural language message from the user
+          example: "Add a task to buy groceries"
+        conversation_id:
+          type: string
+          description: ID of the existing conversation (optional, creates new if not provided)
+          example: "conv_12345"
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the message (defaults to current time if not provided)
+          example: "2026-01-01T10:00:00Z"
+
+    ChatResponse:
+      type: object
+      required:
+        - conversation_id
+        - response
+        - action_performed
+        - timestamp
+      properties:
+        conversation_id:
+          type: string
+          description: ID of the conversation
+          example: "conv_12345"
+        response:
+          type: string
+          description: Natural language response from the chatbot
+          example: "I've added 'buy groceries' to your tasks."
+        action_performed:
+          type: string
+          description: The action that was performed (e.g., "add_task", "list_tasks")
+          example: "add_task"
+        task_details:
+          $ref: '#/components/schemas/Task'
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the response
+          example: "2026-01-01T10:00:05Z"
+
+    Task:
+      type: object
+      required:
+        - task_id
+        - title
+        - status
+      properties:
+        task_id:
+          type: string
+          description: Unique identifier for the task
+          example: "task_67890"
+        title:
+          type: string
+          description: Title of the task
+          example: "buy groceries"
+        description:
+          type: string
+          description: Detailed description of the task
+          example: "Milk, bread, eggs, and fruits"
+        due_date:
+          type: string
+          format: date-time
+          description: Due date of the task
+          example: "2026-01-05T18:00:00Z"
+        priority:
+          type: string
+          enum: [low, medium, high]
+          description: Priority level of the task
+          example: "medium"
+        status:
+          type: string
+          enum: [pending, completed]
+          description: Current status of the task
+          example: "pending"
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the task was created
+          example: "2026-01-01T10:00:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          description: Timestamp when the task was last updated
+          example: "2026-01-01T10:00:00Z"
+
+    ConversationsResponse:
+      type: object
+      required:
+        - conversations
+        - total_count
+      properties:
+        conversations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConversationSummary'
+        total_count:
+          type: integer
+          description: Total number of conversations for the user
+          example: 2
+
+    ConversationSummary:
+      type: object
+      required:
+        - conversation_id
+        - title
+        - created_at
+        - updated_at
+      properties:
+        conversation_id:
+          type: string
+          description: ID of the conversation
+          example: "conv_12345"
+        title:
+          type: string
+          description: Title of the conversation
+          example: "Task management session"
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the conversation was created
+          example: "2026-01-01T09:00:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          description: Timestamp when the conversation was last updated
+          example: "2026-01-01T10:00:00Z"
+
+    ConversationHistoryResponse:
+      type: object
+      required:
+        - conversation_id
+        - title
+        - messages
+        - created_at
+        - updated_at
+      properties:
+        conversation_id:
+          type: string
+          description: ID of the conversation
+          example: "conv_12345"
+        title:
+          type: string
+          description: Title of the conversation
+          example: "Task management session"
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the conversation was created
+          example: "2026-01-01T09:00:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          description: Timestamp when the conversation was last updated
+          example: "2026-01-01T10:00:00Z"
+
+    Message:
+      type: object
+      required:
+        - message_id
+        - sender
+        - content
+        - timestamp
+      properties:
+        message_id:
+          type: string
+          description: Unique identifier for the message
+          example: "msg_001"
+        sender:
+          type: string
+          enum: [user, bot]
+          description: Type of sender (user or bot)
+          example: "user"
+        content:
+          type: string
+          description: Content of the message
+          example: "Add a task to buy groceries"
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp when the message was sent
+          example: "2026-01-01T10:00:00Z"
+        action_performed:
+          type: string
+          description: The action performed by the bot (if applicable)
+          example: "add_task"
+        task_details:
+          $ref: '#/components/schemas/Task'
+
+  responses:
+    InvalidRequest:
+      description: Request body is malformed or missing required fields
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: "INVALID_REQUEST"
+              message: "Request body is malformed or missing required fields"
+
+    Unauthorized:
+      description: Invalid or missing authentication token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: "UNAUTHORIZED"
+              message: "Invalid authentication token"
+
+    Forbidden:
+      description: User trying to access another user's data
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: "FORBIDDEN"
+              message: "Access denied: Insufficient permissions"
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: "NOT_FOUND"
+              message: "The requested resource was not found"
+
+    RateLimited:
+      description: Too many requests from the same user
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: "RATE_LIMITED"
+              message: "Rate limit exceeded, please try again later"
+
+    InternalServerError:
+      description: Internal server error occurred
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: "INTERNAL_ERROR"
+              message: "An internal server error occurred"
+
+    Error:
+      description: Error response
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              description: Error code
+              example: "INVALID_REQUEST"
+            message:
+              type: string
+              description: Error message
+              example: "Request body is malformed or missing required fields"
+
+  securitySchemes:
+    jwt_auth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token for authentication
+```

@@ -1,75 +1,107 @@
-# Todo Application - Phase II: Full-Stack Web App
-
-This is Phase II of the Evolution of Todo Application project. It implements a full-stack web application with Next.js frontend, FastAPI backend, Neon PostgreSQL database, and JWT-based authentication.
+# Phase II: Full-Stack Web Application
 
 ## Overview
 
-Phase II transforms the in-memory console application from Phase I into a complete web application with persistent storage, user authentication, and a modern UI. The phase implements all the specifications defined in the project requirements.
+Phase II of the Evolution of Todo project implements a full-stack web application with Next.js frontend and FastAPI backend. This phase introduces user authentication, persistent storage with Neon PostgreSQL, and a responsive UI for task management.
+
+## Features
+
+- **User Authentication**: Secure registration and login with JWT tokens
+- **Task Management**: Full CRUD operations for tasks with priority, due dates, and tags
+- **Project Management**: Organize tasks into projects
+- **Responsive UI**: Works on desktop and mobile devices
+- **Search & Filter**: Find tasks by keyword, status, priority, etc.
+- **Sorting**: Sort tasks by various criteria (date, priority, title)
+
+## Tech Stack
+
+- **Frontend**: Next.js 16+, React, TypeScript
+- **Backend**: FastAPI, Python 3.13+
+- **Database**: Neon Serverless PostgreSQL
+- **Authentication**: Better Auth with JWT
+- **ORM**: SQLModel for database modeling
+- **Styling**: Tailwind CSS
 
 ## Architecture
 
-- **Frontend**: Next.js 14+ with React, Tailwind CSS, and responsive design
-- **Backend**: FastAPI with SQLModel ORM for PostgreSQL
-- **Database**: Neon PostgreSQL with connection pooling
-- **Authentication**: JWT-based with refresh token rotation
-- **API**: REST API with comprehensive endpoints for all functionality
+```
+frontend/
+├── pages/          # Next.js pages
+├── components/     # Reusable React components
+├── services/       # API service functions
+├── hooks/          # Custom React hooks
+└── styles/         # Global styles
+backend/
+├── src/
+│   ├── models/     # SQLModel database models
+│   ├── services/   # Business logic services
+│   ├── routes/     # API route definitions
+│   ├── auth/       # Authentication utilities
+│   └── database/   # Database utilities
+└── tests/          # Backend tests
+```
 
-## Features Implemented
+## Setup Instructions
 
-### Backend Features
-- Complete REST API for todo management
-- User authentication with JWT tokens
-- Todo CRUD operations with filtering and search
-- Priority and due date management
-- Tagging system for todos
-- API documentation via Swagger UI
-- Database models with SQLModel/PostgreSQL
+### Prerequisites
 
-### Frontend Features
-- Responsive UI with Tailwind CSS
-- User authentication (login/register)
-- Todo management (CRUD operations)
-- Priority and due date management
-- Todo filtering and search
-- Clean, modern user interface
-
-## Requirements
-
-### Backend
-- Python 3.8+
-- PostgreSQL (or Neon PostgreSQL connection)
-
-### Frontend
 - Node.js 18+
-- npm or yarn
-
-## Installation & Setup
+- Python 3.13+
+- pip
+- Neon PostgreSQL account
 
 ### Backend Setup
-1. Navigate to the `todo-app/phase2-webapp/backend` directory
-2. Create a virtual environment and activate it:
+
+1. Navigate to the backend directory:
+   ```bash
+   cd todo-app/phase2-webapp/backend
+   ```
+
+2. Create and activate a virtual environment:
    ```bash
    python -m venv venv
    source venv/bin/activate  # On Windows: venv\Scripts\activate
    ```
+
 3. Install dependencies:
    ```bash
    pip install -r requirements.txt
    ```
-4. Set up environment variables in `.env`
-5. Start the development server:
+
+4. Set up environment variables:
    ```bash
-   cd src
-   uvicorn main:app --reload --host 0.0.0.0 --port 8000
+   cp .env.example .env
+   # Edit .env with your Neon PostgreSQL connection string and auth secret
+   ```
+
+5. Run database migrations:
+   ```bash
+   alembic upgrade head
+   ```
+
+6. Start the backend server:
+   ```bash
+   uvicorn src.main:app --reload
    ```
 
 ### Frontend Setup
-1. Navigate to the `todo-app/phase2-webapp/frontend` directory
+
+1. Navigate to the frontend directory:
+   ```bash
+   cd todo-app/phase2-webapp/frontend
+   ```
+
 2. Install dependencies:
    ```bash
    npm install
    ```
-3. Create a `.env.local` file with `NEXT_PUBLIC_BACKEND_API_URL`
+
+3. Set up environment variables:
+   ```bash
+   cp .env.example .env
+   # Edit .env with your backend API URL
+   ```
+
 4. Start the development server:
    ```bash
    npm run dev
@@ -78,93 +110,137 @@ Phase II transforms the in-memory console application from Phase I into a comple
 ## API Endpoints
 
 ### Authentication
-- `POST /api/v1/auth/register` - Register a new user
-- `POST /api/v1/auth/login` - Login and get JWT tokens
-- `GET /api/v1/auth/profile` - Get user profile
-- `PUT /api/v1/auth/profile` - Update user profile
+- `POST /api/auth/register` - Register a new user
+- `POST /api/auth/login` - Login a user
+- `GET /api/auth/profile` - Get current user profile
+- `PUT /api/auth/profile` - Update user profile
 
-### Todos
-- `GET /api/v1/todos` - List todos with filters
-- `POST /api/v1/todos` - Create a new todo
-- `GET /api/v1/todos/{id}` - Get a specific todo
-- `PUT /api/v1/todos/{id}` - Update a todo
-- `PATCH /api/v1/todos/{id}/complete` - Mark todo as complete/incomplete
-- `DELETE /api/v1/todos/{id}` - Delete a todo
-- `GET /api/v1/todos/search` - Search todos
+### Tasks
+- `GET /api/todos` - List all tasks for the authenticated user
+- `POST /api/todos` - Create a new task
+- `GET /api/todos/{id}` - Get a specific task
+- `PUT /api/todos/{id}` - Update a task
+- `PATCH /api/todos/{id}/complete` - Mark a task as complete/incomplete
+- `DELETE /api/todos/{id}` - Delete a task
 
-### AI Endpoints (Placeholders for Phase III)
-- `POST /api/v1/ai/todos` - Process natural language commands
-- `GET /api/v1/ai/suggestions` - Get AI-powered suggestions
-- `POST /api/v1/ai/voice` - Process voice commands
+### Projects
+- `GET /api/projects` - List all projects for the authenticated user
+- `POST /api/projects` - Create a new project
+- `GET /api/projects/{id}` - Get a specific project
+- `PUT /api/projects/{id}` - Update a project
+- `DELETE /api/projects/{id}` - Delete a project
 
-## Database Schema
+## Environment Variables
 
-The application uses SQLModel to define the following tables:
+### Backend (.env)
+- `DATABASE_URL` - Neon PostgreSQL connection string
+- `BETTER_AUTH_SECRET` - Secret key for JWT tokens
+- `ACCESS_TOKEN_EXPIRE_MINUTES` - Token expiration time
 
-- `users`: User accounts with email, password hash, and profile info
-- `todos`: Todo items with title, description, status, priority, due date, etc.
-- `todo_tags`: Junction table for many-to-many relationship between todos and tags
+### Frontend (.env)
+- `NEXT_PUBLIC_API_URL` - Backend API URL (e.g., http://localhost:8000)
 
-## Security
+## Running Tests
 
-- JWT-based authentication
-- Passwords hashed with bcrypt
-- Input validation through Pydantic schemas
-- SQL injection prevention through ORM
-
-## Internationalization
-
-- Base implementation prepared for multilingual support
-- Ready for English and Urdu as specified in requirements
-- Language selection UI to be implemented in Phase III
-
-## Next Phase
-
-Phase III will enhance this application with:
-- AI-powered natural language processing
-- Integration with OpenAI agents
-- MCP (Model Context Protocol) implementation
-- Voice command processing
-- Multilingual support (Urdu)
-
-## Directory Structure
-
-```
-phase2-webapp/
-├── backend/               # FastAPI backend implementation
-│   ├── src/
-│   │   ├── main.py       # Application entry point
-│   │   ├── models.py     # Database models
-│   │   ├── schemas.py    # Pydantic schemas
-│   │   ├── auth.py       # Authentication logic
-│   │   ├── database.py   # Database utilities
-│   │   ├── services.py   # Business logic
-│   │   ├── routes.py     # API routes
-│   │   └── config.py     # Configuration settings
-│   ├── requirements.txt  # Python dependencies
-│   ├── .env             # Environment variables
-│   └── README.md        # Backend documentation
-└── frontend/             # Next.js frontend implementation
-    ├── pages/           # Next.js pages
-    ├── components/      # React components
-    ├── contexts/        # React contexts
-    ├── services/        # API services
-    ├── styles/          # Global styles
-    ├── package.json     # Node dependencies
-    ├── next.config.js   # Next.js config
-    └── README.md        # Frontend documentation
+### Backend Tests
+```bash
+cd todo-app/phase2-webapp/backend
+pytest tests/
 ```
 
-## Compliance with Specifications
+### Frontend Tests
+```bash
+cd todo-app/phase2-webapp/frontend
+npm test
+```
 
-This implementation fully complies with the Phase II specifications:
-- ✅ Next.js 14+ frontend with responsive UI
-- ✅ FastAPI backend with SQLModel ORM
-- ✅ Neon PostgreSQL database
-- ✅ Better Auth with JWT implementation
-- ✅ Complete CRUD operations for todos
-- ✅ Authentication and authorization
-- ✅ Filtering, sorting, and search capabilities
-- ✅ API endpoints matching specification
-- ✅ Database schema matching specification
-- ✅ UI components matching specification
+## Docker Deployment
+
+### Building Images
+```bash
+# Backend
+cd todo-app/phase2-webapp/backend
+docker build -t todo-backend .
+
+# Frontend
+cd todo-app/phase2-webapp/frontend
+docker build -t todo-frontend .
+```
+
+### Running Containers
+```bash
+# Backend (requires database)
+docker run -d --name todo-backend -p 8000:8000 \
+  -e DATABASE_URL="your_database_url" \
+  -e BETTER_AUTH_SECRET="your_secret" \
+  todo-backend
+
+# Frontend
+docker run -d --name todo-frontend -p 3000:3000 \
+  -e NEXT_PUBLIC_API_URL="http://localhost:8000" \
+  todo-frontend
+```
+
+## Deployment
+
+For production deployment, consider:
+1. Using environment variables for configuration
+2. Setting up SSL certificates
+3. Configuring a reverse proxy (nginx)
+4. Setting up a process manager (PM2 for Node.js, gunicorn for Python)
+5. Implementing proper logging and monitoring
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Make your changes
+4. Commit your changes (`git commit -m 'Add some amazing feature'`)
+5. Push to the branch (`git push origin feature/amazing-feature`)
+6. Open a Pull Request
+
+## License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+## Windows-Specific Instructions
+
+If you encounter issues with symbolic links on Windows (common Next.js error "EINVAL: invalid argument, readlink"), follow these steps:
+
+1. Use the Windows-specific startup script:
+   ```bash
+   # Double-click start-windows.bat or run in command prompt
+   start-windows.bat
+   ```
+
+   Or use PowerShell:
+   ```powershell
+   # Right-click and run with PowerShell
+   .\start-windows.ps1
+   ```
+
+2. Alternatively, clear the Next.js cache manually before starting:
+   ```bash
+   cd frontend
+   rmdir /s /q .next
+   npm run dev
+   ```
+
+3. If you still encounter issues, try running the development server with the Windows-specific script:
+   ```bash
+   cd frontend
+   npm run dev:win
+   ```
+
+4. Make sure your Next.js configuration includes the Windows-specific settings:
+   ```javascript
+   const nextConfig = {
+     experimental: {
+       // Disable symbolic links on Windows to avoid EINVAL errors
+       windows: true,
+     },
+     // ... rest of your config
+   };
+   ```
+
+These steps should resolve the symbolic link issues commonly encountered when running Next.js on Windows.

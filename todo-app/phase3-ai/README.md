@@ -1,213 +1,186 @@
-# Todo Application - Phase III: AI Todo Chatbot
+# Phase III: AI-Powered Todo Chatbot
 
-This is Phase III of the Evolution of Todo Application project. It enhances the full-stack web application from Phase II with AI capabilities using the OpenAI Agents SDK, Model Context Protocol (MCP), and multilingual support.
+This is the Phase III implementation of the Evolution of Todo project, focusing on an AI-powered chatbot for natural language task management with enhanced voice command capabilities.
 
 ## Overview
 
-Phase III implements the AI Todo Chatbot as specified in the project requirements, adding natural language processing, intelligent suggestions, voice command processing, and multilingual support (English/Urdu) to the existing todo application.
+The AI-Powered Todo Chatbot allows users to manage their tasks through both natural language text commands and voice commands. The system leverages OpenAI Agents SDK to process natural language and execute corresponding MCP tools for task management. The architecture follows a stateless design with conversation state persisted in the database.
 
-## Features Implemented
+### Key Features:
+- Natural language processing for todo commands (add, list, complete, delete, update)
+- Voice command functionality for hands-free task management
+- Conversation state management in database
+- Integration with existing task management system
+- User authentication and authorization via JWT
+- MCP tools for task CRUD operations
+- Conversation persistence across server restarts
+- Support for Urdu language detection
 
-### AI Components
-- **Todo Processing Agent**: Processes natural language commands to create, update, complete, or delete todos
-- **AI Assistant Agent**: Provides intelligent suggestions for priorities, categories, and due dates
-- **Voice Command Processor**: Converts speech to text and processes voice commands
-- **MCP (Model Context Protocol)**: Enables intelligence sharing between AI components
-- **Multilingual Support**: Processes commands in both English and Urdu
+## Tech Stack
 
-### Backend Enhancements
-- Extended database models with AI-specific tables (AIInteraction, AITodoSuggestion)
-- AI command processing endpoints
-- Voice command processing endpoints
-- Intelligent suggestions API
-- AI interaction analytics
+- Frontend: OpenAI ChatKit, React, Next.js
+- Backend: FastAPI, Python
+- AI: OpenAI Agents SDK
+- MCP: Official MCP SDK
+- Database: Neon Postgres
+- Authentication: Better Auth JWT
+- Voice Processing: Web Speech API, SpeechRecognition library
 
-### Natural Language Processing
-- Command parsing using both rule-based and GPT-based approaches
-- Entity extraction (title, priority, due date, tags)
-- Action determination (create, update, complete, delete, search)
-- Context-aware processing
+## Setup Instructions
 
-### Voice Processing
-- Speech-to-text conversion
-- Audio input handling
-- Voice command transcription
-- Text-to-speech responses
+### Prerequisites
 
-## Architecture
+- Python 3.11+
+- Node.js 18+ (for frontend)
+- Access to OpenAI API
+- Access to Neon Postgres database
+- Access to Better Auth service
 
-### AI Components Structure
-```
-nlp/
-├── todo_agent.py         # Processes natural language commands
-├── ai_assistant.py       # Provides intelligent suggestions
-├── voice_processor.py    # Handles voice commands
-└── ...
+### Backend Setup
 
-mcp/
-├── mcp_server.py         # Model Context Protocol implementation
-└── ...
+1. Navigate to the backend directory:
+   ```bash
+   cd backend
+   ```
 
-ai_integrator.py          # Integrates all AI components
-```
-
-### Backend Extensions
-```
-backend/
-└── src/
-    ├── models.py         # Extended models with AI-specific tables
-    ├── schemas.py        # Extended schemas with AI-specific models
-    ├── services.py       # Extended services with AI functionality
-    ├── routes.py         # AI-specific API routes
-    ├── config.py         # AI configuration settings
-    └── main.py           # Main application with AI integration
-```
-
-## API Endpoints
-
-### AI Endpoints
-- `POST /api/v1/ai/todos` - Process natural language commands
-- `POST /api/v1/ai/voice` - Process voice commands
-- `GET /api/v1/ai/suggestions` - Get AI-powered suggestions
-- `GET /api/v1/ai/interactions` - Get AI interaction history
-
-### Natural Language Command Processing
-- Supports creating todos: "Add a high priority task to buy groceries tomorrow"
-- Supports updating todos: "Change the due date for the report to Friday"
-- Supports completing todos: "Mark the meeting with John as completed"
-- Supports searching todos: "Find all urgent tasks"
-
-### Voice Command Processing
-- Accepts base64-encoded audio data
-- Converts speech to text
-- Processes commands using the same NLP pipeline as text commands
-- Supports both English and Urdu
-
-## AI Technologies Used
-
-- **OpenAI GPT**: For sophisticated natural language understanding
-- **spaCy**: For advanced NLP and entity recognition
-- **NLTK**: For linguistic analysis
-- **SpeechRecognition**: For speech-to-text conversion
-- **gTTS**: For text-to-speech synthesis
-- **Pydub**: For audio processing
-
-## Multilingual Support
-
-- **English (en)**: Primary language support
-- **Urdu (ur)**: Secondary language support as specified
-- **Language Detection**: Automatic detection of input language
-- **Translation**: Text translation between languages when needed
-
-## Model Context Protocol (MCP)
-
-- Context providers for different domains (todos, user preferences, AI interactions)
-- Tool providers for AI capabilities
-- Standardized communication between AI components
-- Intelligence sharing between agents
-
-## Database Extensions
-
-### New Tables
-- `ai_interactions`: Tracks all AI interactions for analytics
-- `ai_todo_suggestions`: Stores AI-generated suggestions
-
-### Enhanced Tables
-- `users`: Extended with AI interaction tracking
-- `todos`: Extended with AI suggestion relationships
-
-## Requirements
-
-### Backend
-- Python 3.8+
-- OpenAI API key
-- PostgreSQL (or Neon PostgreSQL connection)
-
-### Additional Dependencies for AI
-- openai
-- langchain
-- nltk
-- spacy
-- SpeechRecognition
-- gtts (Google Text-to-Speech)
-- pydub
-- deep-translator
-
-## Installation
-
-1. Navigate to the `todo-app/phase3-ai` directory
 2. Install Python dependencies:
    ```bash
    pip install -r requirements.txt
    ```
-3. Set up environment variables in `.env` (including OpenAI API key)
-4. The Phase III backend extends the Phase II backend structure
 
-## Configuration
+3. Create a `.env` file in the backend directory with the following variables:
+   ```env
+   OPENAI_API_KEY=your_openai_api_key
+   OPENAI_AGENT_ID=your_preconfigured_agent_id
+   DATABASE_URL=postgresql://username:password@neon_db_url
+   BETTER_AUTH_SECRET=your_better_auth_secret
+   BETTER_AUTH_URL=your_better_auth_url
+   FRONTEND_URL=http://localhost:3000  # or your frontend URL
+   BACKEND_URL=http://localhost:8000  # or your backend URL
+   ```
 
-Set the following environment variables:
+4. Run database migrations:
+   ```bash
+   alembic upgrade head
+   ```
 
-```bash
-# Standard backend configuration
-DATABASE_URL=postgresql://user:password@localhost/todo_app_db
-SECRET_KEY=your-secret-key-here
-ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=30
+5. Start the backend server:
+   ```bash
+   uvicorn src.main:app --reload --port 8000
+   ```
 
-# AI-specific configuration
-OPENAI_API_KEY=your-openai-api-key-here
-AI_MODEL=gpt-3.5-turbo
-AI_TEMPERATURE=0.3
+### Frontend Setup
 
-# Frontend URL
-FRONTEND_URL=http://localhost:3000
-```
+1. Navigate to the frontend directory:
+   ```bash
+   cd frontend
+   ```
+
+2. Install Node.js dependencies:
+   ```bash
+   npm install
+   ```
+
+3. Create a `.env.local` file in the frontend directory with the following variables:
+   ```env
+   NEXT_PUBLIC_BACKEND_URL=http://localhost:8000
+   NEXT_PUBLIC_OPENAI_DOMAIN_KEY=your_openai_domain_key
+   ```
+
+4. Start the frontend development server:
+   ```bash
+   npm run dev
+   ```
+
+## ChatKit Domain Allowlist Configuration
+
+For production deployment, you'll need to configure domain allowlisting for OpenAI ChatKit:
+
+1. Go to your OpenAI dashboard
+2. Navigate to the ChatKit configuration
+3. Add your production domain to the allowed domains list
+4. For local development, no domain allowlisting is typically required
+
+## Environment Variables
+
+### Backend (.env)
+- `OPENAI_API_KEY`: Your OpenAI API key
+- `OPENAI_AGENT_ID`: Pre-configured OpenAI agent ID
+- `DATABASE_URL`: Connection string for Neon Postgres
+- `BETTER_AUTH_SECRET`: Better Auth secret key
+- `BETTER_AUTH_URL`: Better Auth service URL
+- `FRONTEND_URL`: URL of your frontend application
+- `BACKEND_URL`: URL of your backend application
+
+### Frontend (.env.local)
+- `NEXT_PUBLIC_BACKEND_URL`: URL of your backend API
+- `NEXT_PUBLIC_OPENAI_DOMAIN_KEY`: Domain key for OpenAI ChatKit
 
 ## Usage
 
-The Phase III backend extends the Phase II backend, so all Phase II functionality remains available while new AI features are added:
+1. Log in to the application using your credentials
+2. Navigate to the chat interface
+3. Use natural language text commands to manage your tasks:
+   - "Add buy milk to my tasks"
+   - "Show my pending tasks"
+   - "Mark buy milk as done"
+   - "Delete the meeting task"
+   - "Update the deadline for the report"
+   - "Urdu: دودھ خریدنا ہے" (Urdu language support)
+4. Use voice commands by clicking the microphone button and speaking:
+   - "Add buy groceries to my tasks"
+   - "Mark the meeting as complete"
+   - "Show me my tasks"
+   - "Change the due date of the report to Friday"
 
-- Use `/api/v1/ai/todos` to process natural language commands
-- Use `/api/v1/ai/voice` to process voice commands (base64-encoded audio)
-- Use `/api/v1/ai/suggestions` to get intelligent suggestions
-- All Phase II endpoints (auth, todos, etc.) remain available
+## Architecture
 
-## Integration with Previous Phases
+The system follows a stateless architecture where:
+- The backend services do not store conversation state in memory
+- Each request is handled independently with conversation context retrieved from the database
+- MCP tools handle all database operations for task management
+- The OpenAI Agent processes natural language and selects appropriate tools
+- Conversation history is persisted in the database
 
-Phase III extends the functionality of Phases I and II:
-- Inherits all console functionality from Phase I
-- Includes full web app capabilities from Phase II
-- Adds AI features on top of the existing backend
-- Maintains compatibility with the existing frontend
+## MCP Tools
 
-## Testing the AI Components
+The system implements 5 stateless MCP tools:
+- `add_task`: Creates a new task
+- `list_tasks`: Retrieves a list of tasks with optional filtering
+- `complete_task`: Marks a task as completed
+- `delete_task`: Deletes a task from the database
+- `update_task`: Updates an existing task's properties
 
-```python
-from ai_integrator import TodoAIIntegrator
+## Language Support
 
-ai_integrator = TodoAIIntegrator()
+The system includes Urdu language detection using the `langdetect` library to identify when users are communicating in Urdu and can respond appropriately.
 
-# Process natural language command
-response = await ai_integrator.process_natural_language_command(
-    command="Add a high priority task to buy groceries tomorrow",
-    language="en"
-)
-print(response)
-```
+## Running the Application
 
-## Next Phase
+To run the application locally:
 
-Phase IV will containerize this application and deploy it to Kubernetes with Helm charts, preparing for production deployment with Dapr and Kafka integration in Phase V.
+1. Ensure you have both backend and frontend dependencies installed as described in the setup instructions
+2. Start the backend server:
+   ```bash
+   cd backend/src
+   python -c "from main import app; import uvicorn; uvicorn.run(app, host='127.0.0.1', port=8000, log_level='info')"
+   ```
+3. In a separate terminal, start the frontend server:
+   ```bash
+   cd frontend
+   npm run dev
+   ```
+4. Access the application at http://localhost:3000
 
-## Compliance with Specifications
+## Contributing
 
-This implementation fully complies with the Phase III specifications:
-- ✅ OpenAI Agents SDK integration
-- ✅ Natural language processing for todo commands
-- ✅ Intelligent suggestions for priorities and due dates
-- ✅ Voice command processing
-- ✅ MCP (Model Context Protocol) implementation  
-- ✅ Multilingual support (English and Urdu)
-- ✅ Context-aware processing
-- ✅ AI interaction analytics
-- ✅ Reusable AI skills
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Make your changes
+4. Commit your changes (`git commit -m 'Add some amazing feature'`)
+5. Push to the branch (`git push origin feature/amazing-feature`)
+6. Open a Pull Request
+
+## License
+
+This project is licensed under the MIT License - see the LICENSE file for details.

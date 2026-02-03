@@ -1,0 +1,43 @@
+# Spec Kit Configuration for Todo App Phase II
+
+project:
+  name: "Hackathon Todo App - Phase II"
+  version: "1.0.0"
+  description: "Multi-user todo application with authentication"
+  type: "fullstack-webapp"
+  language: "TypeScript, JavaScript"
+  framework: "Next.js, Better Auth, Prisma"
+  database: "Neon Postgres"
+
+specification:
+  directory: "./specs"
+  template: "./.specify/templates/spec-template.md"
+  validation: true
+
+development:
+  frontend:
+    framework: "Next.js 14"
+    language: "TypeScript"
+    styling: "Tailwind CSS"
+    components: "shadcn/ui"
+    
+  backend:
+    framework: "Next.js API Routes"
+    auth: "Better Auth"
+    orm: "Prisma"
+    database: "Neon Postgres"
+    
+  testing:
+    unit: "Jest"
+    integration: "React Testing Library"
+    e2e: "Playwright"
+    
+security:
+  auth_strategy: "JWT with Better Auth"
+  data_isolation: "User ID filtering"
+  secrets_management: "Environment variables"
+  
+deployment:
+  platform: "Vercel (frontend), Neon (database)"
+  ci_cd: "GitHub Actions"
+  environment: "dev, staging, prod"

@@ -1,0 +1,32 @@
+{
+  "name": "hackathon-todo",
+  "version": "1.0.0",
+  "description": "Multi-user todo application with authentication",
+  "main": "index.js",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:frontend\" \"npm run dev:backend\"",
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev:backend": "cd backend && python run_server.py",
+    "build": "npm run build:frontend",
+    "build:frontend": "cd frontend && npm run build",
+    "start": "concurrently \"npm run start:frontend\" \"npm run start:backend\"",
+    "start:frontend": "cd frontend && npm start",
+    "start:backend": "cd backend && python run_server.py"
+  },
+  "keywords": [
+    "todo",
+    "task-management",
+    "authentication"
+  ],
+  "author": "Todo App Team",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.0"
+  },
+  "workspaces": [
+    "frontend"
+  ],
+  "dependencies": {
+    "better-auth": "^1.4.15"
+  }
+}

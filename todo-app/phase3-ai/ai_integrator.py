@@ -11,10 +11,49 @@ from datetime import datetime
 import uuid
 
 # Import all the AI components we've created
-from .nlp.todo_agent import TodoProcessingAgent, ProcessedCommand, CommandAction
-from .nlp.ai_assistant import AIAssistantAgent, AISuggestionRequest, SuggestionType
-from .nlp.voice_processor import VoiceCommandAPIHandler, VoiceCommandRequest, VoiceCommandResponse
-from .mcp.mcp_server import MCPManager, ContextType
+from nlp.todo_agent import TodoProcessingAgent, ProcessedCommand, CommandAction
+from nlp.ai_assistant import TodoAIAssistant
+from backend.src.schemas import AISuggestionRequest
+from enum import Enum
+
+class SuggestionType(str, Enum):
+    PRIORITY = "priority"
+    TIME = "time"
+    CATEGORY = "category"
+    ALL = "all"
+# Import voice processor components, handling potential import errors
+try:
+    from nlp.voice_processor import VoiceCommandAPIHandler, VoiceCommandRequest, VoiceCommandResponse
+except ImportError:
+    # Define dummy classes if voice processing dependencies are not available
+    class VoiceCommandAPIHandler:
+        pass
+
+    class VoiceCommandRequest:
+        pass
+
+    class VoiceCommandResponse:
+        pass
+# Import MCP components, handling potential import errors
+try:
+    from mcp.mcp_server import MCPManager, ContextType
+except ImportError:
+    # Define dummy classes if MCP components are not available
+    from enum import Enum
+
+    class ContextType(Enum):
+        USER_PROFILE = "user_profile"
+        TASK_CONTEXT = "task_context"
+        CONVERSATION_HISTORY = "conversation_history"
+
+    class MCPManager:
+        async def get_context(self, context_type, user_id):
+            # Placeholder implementation
+            return None
+
+        async def update_context(self, context):
+            # Placeholder implementation
+            pass
 
 
 class AICommandRequest(BaseModel):
@@ -45,7 +84,7 @@ class TodoAIIntegrator:
     
     def __init__(self):
         self.todo_agent = TodoProcessingAgent()
-        self.ai_assistant = AIAssistantAgent()
+        self.ai_assistant = TodoAIAssistant()
         self.voice_processor = VoiceCommandAPIHandler()
         self.mcp_manager = MCPManager()
         self.user_contexts = {}  # In-memory storage for user contexts during a session

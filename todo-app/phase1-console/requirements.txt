@@ -1,12 +1,14 @@
-# Evolution of Todo Application - Phase I
-# In-Memory Python Console App
+# Core dependencies for Phase I: Console Application
+python>=3.13
 
-# Requirements for Phase I - In-Memory Console Application
-# This is the most basic implementation with in-memory storage
+# Testing
+pytest>=8.0.0
+pytest-asyncio>=0.23.0
 
-# No external dependencies required for core functionality
-# Using only Python standard library
+# Type checking
+mypy>=1.8.0
 
-# Optional dependencies for enhanced functionality
-# Only for development/testing tools if needed
-pytest==7.4.3  # For testing
+# Formatting and linting
+black>=24.0.0
+isort>=5.13.0
+flake8>=7.0.0

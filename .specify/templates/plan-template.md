@@ -31,7 +31,23 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+The following constitutional principles must be validated for compliance:
+
+- **Specification-Driven Development**: All features must begin with comprehensive, validated specifications before implementation
+- **Cloud-Native First**: Architecture must prioritize cloud-native patterns including containerization, microservices, and event-driven architectures
+- **Test-First**: Test-driven development is mandatory with comprehensive unit, integration, and end-to-end test coverage
+- **Security-By-Design**: Security controls must be implemented from the ground up with zero-trust principles
+- **Modularity & Reusability**: Components must be modular, well-defined, and reusable with clear API contracts
+- **Observability & Monitoring**: Systems must implement structured logging, metrics collection, and distributed tracing
+
+## Compliance Verification
+
+- [ ] Specification completeness and testability validated
+- [ ] Cloud-native patterns implemented (containerization, microservices, event-driven)
+- [ ] Test-driven approach followed with >85% coverage
+- [ ] Security controls implemented throughout architecture
+- [ ] Modular, reusable components with clear contracts
+- [ ] Observability implemented (logging, metrics, tracing)
 
 ## Project Structure
 

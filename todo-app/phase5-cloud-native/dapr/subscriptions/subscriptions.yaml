@@ -1,0 +1,28 @@
+apiVersion: dapr.io/v1alpha1
+kind: Subscription
+metadata:
+  name: task-events-subscription
+  namespace: default
+spec:
+  topic: task-events
+  route: /events/task
+  pubsubname: pubsub
+  metadata:
+    rawPayload: "false"
+  scopes:
+  - query-service
+  - reminder-service
+  deadLetterTopic: dead-letter-queue
+---
+apiVersion: dapr.io/v1alpha1
+kind: Subscription
+metadata:
+  name: reminder-events-subscription
+  namespace: default
+spec:
+  topic: reminder-events
+  route: /events/reminder
+  pubsubname: pubsub
+  scopes:
+  - query-service
+  deadLetterTopic: dead-letter-queue

@@ -1,0 +1,61 @@
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: todo-pubsub
+  namespace: todo-app
+spec:
+  type: pubsub.kafka
+  version: v1
+  metadata:
+  - name: brokers
+    value: "kafka-service:9092"
+  - name: consumerGroup
+    value: "todo-backend"
+  - name: clientId
+    value: "todo-backend"
+  - name: authType
+    value: "none"
+  - name: maxMessageBytes
+    value: "1024000"
+  - name: consumeRetryInterval
+    value: "200ms"
+scopes:
+- todo-backend
+---
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: todo-statestore
+  namespace: todo-app
+spec:
+  type: state.redis
+  version: v1
+  metadata:
+  - name: redisHost
+    value: "redis-service:6379"
+  - name: redisPassword
+    secretKeyRef:
+      name: todo-secrets
+      key: redis-password
+  - name: actorStateStore
+    value: "true"
+  - name: enableTLS
+    value: "false"
+scopes:
+- todo-backend
+---
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: reminder-cron
+  namespace: todo-app
+spec:
+  type: bindings.cron
+  version: v1
+  metadata:
+  - name: schedule
+    value: "*/5 * * * *"  # Every 5 minutes
+  - name: direction
+    value: "input"
+scopes:
+- todo-backend

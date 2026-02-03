@@ -1,0 +1,339 @@
+# API Contracts: Voice Commands for AI Todo Chatbot
+
+## Overview
+This document defines the API contracts for the voice commands feature, including endpoints, request/response schemas, and error handling.
+
+## OpenAPI Specification
+
+```yaml
+openapi: 3.0.3
+info:
+  title: Todo App Voice Commands API
+  description: API for voice command functionality in the Todo application
+  version: 1.0.0
+  contact:
+    name: Todo App Development Team
+    email: dev@todoapp.com
+
+servers:
+  - url: https://api.todoapp.com/v1
+    description: Production server
+  - url: https://staging-api.todoapp.com/v1
+    description: Staging server
+
+paths:
+  /api/{user_id}/voice-command:
+    post:
+      summary: Process voice command from user
+      description: Receives an audio file, converts to text, and processes it as a natural language command
+      operationId: processVoiceCommand
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          description: The ID of the user
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - audio
+              properties:
+                audio:
+                  type: string
+                  format: binary
+                  description: The audio file containing the user's voice command
+      responses:
+        '200':
+          description: Successful response from the chatbot after processing voice command
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceCommandResponse'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      security:
+        - jwt_auth: []
+
+  /api/{user_id}/voice-history:
+    get:
+      summary: Get user's voice command history
+      description: Retrieves a list of voice commands issued by the user
+      operationId: getUserVoiceHistory
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          description: The ID of the user
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of voice commands to return (default: 10, max: 50)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+        - name: offset
+          in: query
+          required: false
+          description: Number of voice commands to skip (for pagination)
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: List of user's voice commands
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceHistoryResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      security:
+        - jwt_auth: []
+
+components:
+  schemas:
+    VoiceCommandResponse:
+      type: object
+      required:
+        - response
+        - action_performed
+        - timestamp
+      properties:
+        response:
+          type: string
+          description: Natural language response from the chatbot
+          example: "I've added 'buy groceries' to your tasks."
+        action_performed:
+          type: string
+          description: The action that was performed (e.g., "add_task", "list_tasks")
+          example: "add_task"
+        task_details:
+          $ref: '#/components/schemas/Task'
+        transcript:
+          type: string
+          description: The recognized text from the voice command
+          example: "Add buy groceries to my tasks"
+        confidence:
+          type: number
+          format: float
+          description: Confidence score of the speech recognition (0.0 to 1.0)
+          example: 0.92
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the response
+          example: "2026-01-25T10:00:05Z"
+
+    VoiceHistoryResponse:
+      type: object
+      required:
+        - voice_commands
+        - total_count
+      properties:
+        voice_commands:
+          type: array
+          items:
+            $ref: '#/components/schemas/VoiceCommandSummary'
+        total_count:
+          type: integer
+          description: Total number of voice commands for the user
+          example: 5
+
+    VoiceCommandSummary:
+      type: object
+      required:
+        - voice_command_id
+        - transcript
+        - confidence
+        - created_at
+      properties:
+        voice_command_id:
+          type: string
+          description: Unique identifier for the voice command
+          example: "vc_12345"
+        transcript:
+          type: string
+          description: The recognized text from the voice command
+          example: "Add buy groceries to my tasks"
+        confidence:
+          type: number
+          format: float
+          description: Confidence score of the speech recognition (0.0 to 1.0)
+          example: 0.92
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the voice command was processed
+          example: "2026-01-25T10:00:00Z"
+
+    Task:
+      type: object
+      required:
+        - task_id
+        - title
+        - status
+      properties:
+        task_id:
+          type: string
+          description: Unique identifier for the task
+          example: "task_67890"
+        title:
+          type: string
+          description: Title of the task
+          example: "buy groceries"
+        description:
+          type: string
+          description: Detailed description of the task
+          example: "Milk, bread, eggs, and fruits"
+        due_date:
+          type: string
+          format: date-time
+          description: Due date of the task
+          example: "2026-01-30T18:00:00Z"
+        priority:
+          type: string
+          enum: [low, medium, high]
+          description: Priority level of the task
+          example: "medium"
+        status:
+          type: string
+          enum: [pending, completed]
+          description: Current status of the task
+          example: "pending"
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the task was created
+          example: "2026-01-25T10:00:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          description: Timestamp when the task was last updated
+          example: "2026-01-25T10:00:00Z"
+
+  responses:
+    InvalidRequest:
+      description: Request body is malformed or missing required fields
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: "INVALID_REQUEST"
+              message: "Request body is malformed or missing required fields"
+
+    Unauthorized:
+      description: Invalid or missing authentication token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: "UNAUTHORIZED"
+              message: "Invalid authentication token"
+
+    Forbidden:
+      description: User trying to access another user's data
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: "FORBIDDEN"
+              message: "Access denied: Insufficient permissions"
+
+    PayloadTooLarge:
+      description: Audio file exceeds maximum allowed size
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: "PAYLOAD_TOO_LARGE"
+              message: "Audio file exceeds maximum allowed size of 5MB"
+
+    RateLimited:
+      description: Too many requests from the same user
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: "RATE_LIMITED"
+              message: "Rate limit exceeded, please try again later"
+
+    InternalServerError:
+      description: Internal server error occurred
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: "INTERNAL_ERROR"
+              message: "An internal server error occurred"
+
+    Error:
+      description: Error response
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              description: Error code
+              example: "INVALID_REQUEST"
+            message:
+              type: string
+              description: Error message
+              example: "Request body is malformed or missing required fields"
+
+  securitySchemes:
+    jwt_auth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token for authentication
+```

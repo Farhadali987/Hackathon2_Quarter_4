@@ -1,0 +1,75 @@
+apiVersion: dapr.io/v1alpha1
+kind: Resiliency
+metadata:
+  name: task-resiliency
+  namespace: default
+spec:
+  policies:
+    # Retry Policies
+    retries:
+      pubsubRetry:
+        policy: exponential
+        duration: 1s
+        maxDuration: 60s
+        maxRetries: 5
+
+      stateRetry:
+        policy: constant
+        duration: 500ms
+        maxRetries: 3
+
+      serviceInvocationRetry:
+        policy: exponential
+        duration: 500ms
+        maxDuration: 30s
+        maxRetries: 3
+
+    # Timeout Policies
+    timeouts:
+      general:
+        timeout: 30s
+
+      stateTimeout:
+        timeout: 5s
+
+      pubsubTimeout:
+        timeout: 10s
+
+    # Circuit Breaker Policies
+    circuitBreakers:
+      pubsubCB:
+        maxRequests: 3
+        interval: 10s
+        timeout: 30s
+        trip: consecutiveFailures >= 5
+
+      stateCB:
+        maxRequests: 5
+        interval: 5s
+        timeout: 20s
+        trip: consecutiveFailures >= 3
+
+  targets:
+    # Apply to Pub/Sub
+    components:
+      pubsub:
+        outbound:
+          retry: pubsubRetry
+          timeout: pubsubTimeout
+          circuitBreaker: pubsubCB
+
+      statestore:
+        outbound:
+          retry: stateRetry
+          timeout: stateTimeout
+          circuitBreaker: stateCB
+
+    # Apply to Service Invocation
+    apps:
+      command-service:
+        retry: serviceInvocationRetry
+        timeout: general
+
+      query-service:
+        retry: serviceInvocationRetry
+        timeout: general

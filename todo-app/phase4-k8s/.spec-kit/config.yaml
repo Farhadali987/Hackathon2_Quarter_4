@@ -1,0 +1,56 @@
+# SpecKit Configuration
+# Defines project phases and their configurations
+
+project:
+  name: "Todo Application"
+  description: "Evolution of Todo Application project"
+  phases:
+    - name: "Phase I"
+      description: "Basic Todo Application"
+      directory: "phase1-basic"
+    - name: "Phase II"
+      description: "Enhanced Todo Application with API"
+      directory: "phase2-api"
+    - name: "Phase III"
+      description: "AI Chatbot Integration"
+      directory: "phase3-chatbot"
+    - name: "Phase IV"
+      description: "Local Kubernetes Deployment"
+      directory: "phase4-k8s"
+    - name: "Phase V"
+      description: "Production Deployment on DOKS"
+      directory: "phase5-production"
+
+specification:
+  directory: "specs"
+  template: "spec-template.md"
+  validation:
+    required_sections:
+      - "User Scenarios & Testing"
+      - "Requirements"
+      - "Success Criteria"
+    required_fields:
+      - "title"
+      - "feature_branch"
+      - "created_date"
+      - "status"
+
+implementation:
+  directory: "impl"
+  plan_template: "plan-template.md"
+  task_template: "tasks-template.md"
+  checklist_template: "checklist-template.md"
+
+deployment:
+  directory: "deployment"
+  helm_chart: "helm"
+  kubernetes_manifests: "manifests"
+  dockerfiles: "docker"
+
+ai_agents:
+  enabled: true
+  tools:
+    - "Gordon"
+    - "kubectl-ai"
+    - "kagent"
+  configuration_file: "AI_COMMANDS.md"

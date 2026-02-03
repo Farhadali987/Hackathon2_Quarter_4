@@ -18,7 +18,7 @@ load_dotenv()
 app = FastAPI(
     title="Todo Application API",
     description="Backend API for the Todo Application - Phase II",
-    version="1.0.0",
+    version="1.0.1",
     docs_url="/docs",
     redoc_url="/redoc"
 )
@@ -33,7 +33,7 @@ app.add_middleware(
 )
 
 # Include the API router
-app.include_router(api_router, prefix="/api/v1")
+app.include_router(api_router, prefix="/api")
 
 @app.on_event("startup")
 def on_startup():
